@@ -1,5 +1,9 @@
 package com.atolye.design
 
+import androidx.compose.animation.core.dampingRatioMediumSpringy
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.stiffnessMedium
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -259,11 +263,6 @@ object AtolyeShapeTokens {
 // ============================================================================
 
 object AtolyeAnimationTokens {
-    import androidx.compose.animation.core.tween
-    import androidx.compose.animation.core.spring
-    import androidx.compose.animation.core.dampingRatioMediumSpringy
-    import androidx.compose.animation.core.stiffnessMedium
-
     val Fast = tween(120)
     val Normal = tween(180)
     val Slow = tween(280)
