@@ -96,23 +96,6 @@ fun AtolyeCard(
 }
 
 /**
- * @Deprecated("Use AtolyeIconButton from AtolyeButtons.kt", ReplaceWith("AtolyeIconButton(onClick, contentDescription, modifier, content)"))
- */
-@Deprecated(
-    message = "Use AtolyeIconButton from AtolyeButtons.kt",
-    replaceWith = ReplaceWith("AtolyeIconButton(onClick, contentDescription, modifier, content)")
-)
-@Composable
-fun AtolyeIconButton(
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    AtolyeIconButton(onClick, contentDescription, modifier, content)
-}
-
-/**
  * @Deprecated("Use AtolyeFilterChip from AtolyeSettings.kt", ReplaceWith("AtolyeFilterChip(selected, onClick, label, leadingIcon, modifier, accent)"))
  */
 @Deprecated(
