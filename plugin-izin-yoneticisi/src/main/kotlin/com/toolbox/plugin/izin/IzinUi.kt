@@ -1,5 +1,7 @@
 package com.toolbox.plugin.izin
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,6 +57,15 @@ import com.atolye.design.AtolyeThemeStore
 import com.toolbox.plugin.PluginSettingsManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.atolye.design.AtolyeScaffold
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeSettingsSection
+import com.atolye.design.AtolyeSwitchRow
+import com.atolye.design.AtolyeFilterChip
+import com.atolye.design.AtolyeInfoCard
+import com.atolye.design.AtolyeOnResume
 
 @Composable
 fun IzinTheme(content: @Composable () -> Unit) {
@@ -76,11 +87,14 @@ fun IzinScreen(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val pluginId = IzinKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentIzinYoneticisi
+
     val includeSystem by settings.observeBoolean(
-        IzinKeys.PLUGIN_ID, IzinKeys.INCLUDE_SYSTEM, false
+        pluginId, IzinKeys.INCLUDE_SYSTEM, false
     ).collectAsState()
     val onlyGranted by settings.observeBoolean(
-        IzinKeys.PLUGIN_ID, IzinKeys.ONLY_GRANTED, true
+        pluginId, IzinKeys.ONLY_GRANTED, true
     ).collectAsState()
 
     var apps by remember { mutableStateOf(emptyList<IzinApp>()) }
@@ -125,42 +139,31 @@ fun IzinScreen(
     }
     val grantedTotal = visibleApps.sumOf { it.grantedCount }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.plugin_izin_name),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { refreshTick++ }) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.izin_refresh),
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.izin_settings),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
+    AtolyeScaffold(
+        title = stringResource(R.string.plugin_izin_name),
+        subtitle = stringResource(R.string.plugin_izin_short),
+        actions = {
+            IconButton(onClick = { refreshTick++ }) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = stringResource(R.string.izin_refresh)
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.izin_settings)
+                )
+            }
         },
-    ) { padding ->
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
                 OutlinedTextField(
@@ -176,26 +179,20 @@ fun IzinScreen(
             }
 
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = onlyGranted,
-                        onClick = {
-                            settings.putBoolean(
-                                IzinKeys.PLUGIN_ID, IzinKeys.ONLY_GRANTED, !onlyGranted
-                            )
-                        },
-                        label = { Text(stringResource(R.string.izin_only_granted)) },
-                    )
-                    FilterChip(
-                        selected = includeSystem,
-                        onClick = {
-                            settings.putBoolean(
-                                IzinKeys.PLUGIN_ID, IzinKeys.INCLUDE_SYSTEM, !includeSystem
-                            )
-                        },
-                        label = { Text(stringResource(R.string.izin_include_system)) },
-                    )
-                }
+                AtolyeChoiceChips(
+                    options = listOf(
+                        "only_granted" to stringResource(R.string.izin_only_granted),
+                        "include_system" to stringResource(R.string.izin_include_system),
+                    ),
+                    selectedValue = if (onlyGranted) "only_granted" else "include_system",
+                    onSelect = { selected ->
+                        when (selected) {
+                            "only_granted" -> settings.putBoolean(pluginId, IzinKeys.ONLY_GRANTED, true)
+                            "include_system" -> settings.putBoolean(pluginId, IzinKeys.INCLUDE_SYSTEM, true)
+                        }
+                    },
+                    accent = accent
+                )
             }
 
             item {
@@ -203,8 +200,7 @@ fun IzinScreen(
                     text = stringResource(
                         R.string.izin_app_count, visibleApps.size
                     ) + " • " + stringResource(R.string.izin_granted_summary, grantedTotal, visibleApps.sumOf { it.permissions.size }),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = AtolyeTextStyles.Caption()
                 )
             }
 
@@ -212,36 +208,39 @@ fun IzinScreen(
                 item {
                     Text(
                         stringResource(R.string.izin_loading),
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             }
 
             if (!loading && visibleApps.isEmpty()) {
                 item {
-                    InfoCard(stringResource(R.string.izin_no_apps))
+                    AtolyeInfoCard(text = stringResource(R.string.izin_no_apps))
                 }
             }
 
             items(visibleApps, key = { it.packageName }) { app ->
-                AppCard(
-                    app = app,
-                    expanded = app.packageName in expandedPackages,
-                    onToggleExpand = {
-                        expandedPackages = if (app.packageName in expandedPackages) {
-                            expandedPackages - app.packageName
-                        } else {
-                            expandedPackages + app.packageName
-                        }
-                    },
-                )
+                item {
+                    IzinAppCard(
+                        app = app,
+                        expanded = app.packageName in expandedPackages,
+                        onToggleExpand = {
+                            expandedPackages = if (app.packageName in expandedPackages) {
+                                expandedPackages - app.packageName
+                            } else {
+                                expandedPackages + app.packageName
+                            }
+                        },
+                    )
+                }
             }
 
             item {
-                InfoCard(
-                    text = stringResource(R.string.izin_note),
+                AtolyeInfoCard(
                     title = stringResource(R.string.izin_note_title),
+                    text = stringResource(R.string.izin_note),
+                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+                    iconTint = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -249,48 +248,48 @@ fun IzinScreen(
 }
 
 @Composable
-private fun AppCard(
+private fun IzinAppCard(
     app: IzinApp,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
 ) {
-    Card(
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+    val accent = AtolyeColorTokens.PluginAccentIzinYoneticisi
+
+    com.atolye.design.AtolyeCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = com.atolye.design.AtolyeCardVariant.Primary,
+        accent = accent
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(app.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(app.label, style = AtolyeTextStyles.CardTitle())
                     Text(
                         app.packageName,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = AtolyeTextStyles.Caption().copy(fontSize = 11.sp)
                     )
                 }
                 if (app.isSystem) {
                     Text(
                         stringResource(R.string.izin_system_app),
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = AtolyeTextStyles.Overline().copy(color = MaterialTheme.colorScheme.primary)
                     )
                 }
             }
 
             Text(
                 stringResource(R.string.izin_granted_summary, app.grantedCount, app.permissions.size),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = AtolyeTextStyles.Caption()
             )
 
             val shown = if (expanded) app.permissions else app.permissions.take(5)
-            shown.forEach { permission ->
-                PermissionRow(permission)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                shown.forEach { permission ->
+                    PermissionRow(permission = permission)
+                }
             }
 
             if (app.permissions.size > 5) {
@@ -298,7 +297,7 @@ private fun AppCard(
                     Text(
                         if (expanded) stringResource(R.string.izin_show_less)
                         else stringResource(R.string.izin_show_all),
-                        fontSize = 12.sp,
+                        style = AtolyeTextStyles.LabelSmall()
                     )
                 }
             }
@@ -313,75 +312,40 @@ private fun PermissionRow(permission: IzinPermission) {
             imageVector = if (permission.granted) Icons.Default.CheckCircle else Icons.Default.Block,
             contentDescription = null,
             tint = if (permission.granted) {
-                MaterialTheme.colorScheme.primary
+                AtolyeColorTokens.StatusRunning
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 permission.label,
-                fontSize = 13.sp,
-                color = if (permission.granted) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                style = AtolyeTextStyles.BodySmall().copy(
+                    color = if (permission.granted) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
             )
             Text(
                 permission.group + " • " + permission.name,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = AtolyeTextStyles.Overline().copy(fontSize = 10.sp)
             )
         }
         Text(
             stringResource(
                 if (permission.granted) R.string.izin_granted else R.string.izin_denied
             ),
-            fontSize = 10.sp,
-            color = if (permission.granted) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-    }
-}
-
-@Composable
-private fun InfoCard(text: String, title: String? = null) {
-    Card(
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (title != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        title,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                    )
+            style = AtolyeTextStyles.Overline().copy(
+                color = if (permission.granted) {
+                    AtolyeColorTokens.StatusRunning
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 }
-            }
-            Text(
-                text,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
+        )
     }
 }
 
@@ -391,119 +355,64 @@ fun IzinSettingsScreen(
     settings: PluginSettingsManager,
     onBack: () -> Unit,
 ) {
+    val pluginId = IzinKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentIzinYoneticisi
+
     val onlyGranted by settings.observeBoolean(
-        IzinKeys.PLUGIN_ID, IzinKeys.ONLY_GRANTED, true
+        pluginId, IzinKeys.ONLY_GRANTED, true
     ).collectAsState()
     val includeSystem by settings.observeBoolean(
-        IzinKeys.PLUGIN_ID, IzinKeys.INCLUDE_SYSTEM, false
+        pluginId, IzinKeys.INCLUDE_SYSTEM, false
     ).collectAsState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.izin_settings_title),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.izin_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
-    ) { padding ->
+    AtolyeScaffold(
+        title = stringResource(R.string.izin_settings_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
-                Text(
-                    stringResource(R.string.izin_section_filters),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    stringResource(R.string.izin_section_filters_desc),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            item {
-                Card(
-                    shape = AtolyeShapes.CardShape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        SettingSwitch(
-                            title = stringResource(R.string.izin_only_granted),
-                            description = stringResource(R.string.izin_only_granted_desc),
-                            checked = onlyGranted,
-                        ) {
-                            settings.putBoolean(
-                                IzinKeys.PLUGIN_ID, IzinKeys.ONLY_GRANTED, it
-                            )
-                        }
-                        HorizontalDivider()
-                        SettingSwitch(
-                            title = stringResource(R.string.izin_include_system),
-                            description = stringResource(R.string.izin_include_system_desc),
-                            checked = includeSystem,
-                        ) {
-                            settings.putBoolean(
-                                IzinKeys.PLUGIN_ID, IzinKeys.INCLUDE_SYSTEM, it
-                            )
-                        }
-                    }
+                AtolyeSettingsSection(title = stringResource(R.string.izin_section_filters)) {
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.izin_only_granted),
+                        description = stringResource(R.string.izin_only_granted_desc),
+                        checked = onlyGranted,
+                        onCheckedChange = { settings.putBoolean(pluginId, IzinKeys.ONLY_GRANTED, it) },
+                        accent = accent
+                    )
+                    HorizontalDivider()
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.izin_include_system),
+                        description = stringResource(R.string.izin_include_system_desc),
+                        checked = includeSystem,
+                        onCheckedChange = { settings.putBoolean(pluginId, IzinKeys.INCLUDE_SYSTEM, it) },
+                        accent = accent
+                    )
                 }
             }
 
             item {
-                InfoCard(
-                    text = stringResource(R.string.izin_note),
+                AtolyeInfoCard(
                     title = stringResource(R.string.izin_note_title),
+                    text = stringResource(R.string.izin_note),
+                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+                    iconTint = MaterialTheme.colorScheme.primary
                 )
             }
         }
     }
 }
 
-@Composable
-private fun SettingSwitch(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(
-                description,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
+import androidx.compose.foundation.layout.size
+
+/** Ana Activity'den ayarları açmak için. */
+fun openIzinSettings(context: Context) {
+    context.startActivity(Intent(context, IzinSettingsActivity::class.java))
 }

@@ -12,17 +12,14 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -44,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -77,6 +72,18 @@ import com.atolye.design.AtolyeShapes
 import com.atolye.design.AtolyeTheme
 import com.atolye.design.AtolyeThemeStore
 import com.toolbox.plugin.PluginSettingsManager
+import com.atolye.design.AtolyeScaffold
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeSettingsSection
+import com.atolye.design.AtolyeSwitchRow
+import com.atolye.design.AtolyeOptionRow
+import com.atolye.design.AtolyeButton
+import com.atolye.design.AtolyeButtonVariant
+import com.atolye.design.AtolyeInfoCard
+import com.atolye.design.AtolyeReliableWorkCard
+import com.atolye.design.AtolyeOnResume
 
 /** Speed Meter ayar anahtarları. */
 object SpeedMeterKeys {
@@ -158,44 +165,25 @@ fun SpeedMeterScreen(
         usage = SpeedMeterUsage()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.plugin_speedmeter_name),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = stringResource(R.string.plugin_speedmeter_short),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.speedmeter_settings_title)
-                        )
-                    }
-                }
-            )
-        }
+    AtolyeScaffold(
+        title = stringResource(R.string.plugin_speedmeter_name),
+        subtitle = stringResource(R.string.plugin_speedmeter_short),
+        actions = {
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.speedmeter_settings_title)
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
                 SpeedControlCard(
@@ -242,32 +230,18 @@ fun SpeedMeterSettingsScreen(
         SpeedMeterService.resetStats(context)
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.speedmeter_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
-        }
+    AtolyeScaffold(
+        title = stringResource(R.string.speedmeter_settings_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
                 SpeedMeterSettingsSections(settings = settings, onReset = resetStats)
@@ -284,6 +258,7 @@ fun SpeedMeterSettingsSections(
 ) {
     val context = LocalContext.current
     val pluginId = SpeedMeterKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentSpeedMeter
 
     val notificationEnabled by settings
         .observeBoolean(pluginId, SpeedMeterKeys.NOTIFICATION_ENABLED, true)
@@ -306,103 +281,92 @@ fun SpeedMeterSettingsSections(
         if (unit != 2) settings.putInt(pluginId, SpeedMeterKeys.UNIT, 2)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SettingsSection(title = stringResource(R.string.notification_settings)) {
-            SettingRow(
-                title = stringResource(R.string.speedmeter_show_notification),
-                description = stringResource(R.string.speedmeter_show_notification_desc),
-                trailing = {
-                    Switch(
-                        checked = notificationEnabled,
-                        onCheckedChange = {
-                            settings.putBoolean(pluginId, SpeedMeterKeys.NOTIFICATION_ENABLED, it)
-                        }
-                    )
-                }
-            )
+    AtolyeSettingsSection(title = stringResource(R.string.notification_settings)) {
+        AtolyeSwitchRow(
+            title = stringResource(R.string.speedmeter_show_notification),
+            description = stringResource(R.string.speedmeter_show_notification_desc),
+            checked = notificationEnabled,
+            onCheckedChange = { settings.putBoolean(pluginId, SpeedMeterKeys.NOTIFICATION_ENABLED, it) },
+            accent = accent
+        )
 
-            HorizontalDivider()
-
-            SettingRow(
-                title = stringResource(R.string.speedmeter_show_upload),
-                description = stringResource(R.string.speedmeter_show_upload_desc),
-                trailing = {
-                    Switch(
-                        checked = showUpload,
-                        onCheckedChange = {
-                            settings.putBoolean(pluginId, SpeedMeterKeys.SHOW_UPLOAD, it)
-                        }
-                    )
-                },
-                enabled = notificationEnabled
-            )
-        }
-
-        SettingsSection(title = stringResource(R.string.network_settings)) {
-            OptionRow(
-                title = stringResource(R.string.speedmeter_network_mode_total),
-                selected = networkMode == 0,
-                onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 0) }
-            )
-            OptionRow(
-                title = stringResource(R.string.speedmeter_network_mode_wifi),
-                selected = networkMode == 1,
-                onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 1) }
-            )
-            OptionRow(
-                title = stringResource(R.string.speedmeter_network_mode_mobile),
-                selected = networkMode == 2,
-                onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 2) }
-            )
-        }
-
-        SettingsSection(title = stringResource(R.string.display_settings)) {
-            OptionRow(
-                title = stringResource(R.string.speedmeter_unit_mbps),
-                selected = true,
-                onClick = { settings.putInt(pluginId, SpeedMeterKeys.UNIT, 2) }
-            )
-        }
-
-        SettingsSection(title = stringResource(R.string.general_settings)) {
-            SettingRow(
-                title = stringResource(R.string.speedmeter_autostart),
-                description = stringResource(R.string.speedmeter_autostart_desc),
-                trailing = {
-                    Switch(
-                        checked = autostart,
-                        onCheckedChange = {
-                            settings.putBoolean(pluginId, SpeedMeterKeys.AUTOSTART, it)
-                            SpeedMeterBootReceiver.setAutostart(context, it)
-                        }
-                    )
-                }
-            )
-
-            HorizontalDivider()
-
-            SettingRow(
-                title = stringResource(R.string.reset_stats),
-                description = stringResource(R.string.reset_stats_desc),
-                trailing = {
-                    TextButton(onClick = onReset) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.reset),
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
-                    }
-                }
-            )
-        }
-
-        ReliableWorkCard()
-        InfoCard()
+        AtolyeSwitchRow(
+            title = stringResource(R.string.speedmeter_show_upload),
+            description = stringResource(R.string.speedmeter_show_upload_desc),
+            checked = showUpload,
+            onCheckedChange = { settings.putBoolean(pluginId, SpeedMeterKeys.SHOW_UPLOAD, it) },
+            enabled = notificationEnabled,
+            accent = accent
+        )
     }
+
+    AtolyeSettingsSection(title = stringResource(R.string.network_settings)) {
+        AtolyeOptionRow(
+            title = stringResource(R.string.speedmeter_network_mode_total),
+            selected = networkMode == 0,
+            onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 0) }
+        )
+        AtolyeOptionRow(
+            title = stringResource(R.string.speedmeter_network_mode_wifi),
+            selected = networkMode == 1,
+            onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 1) }
+        )
+        AtolyeOptionRow(
+            title = stringResource(R.string.speedmeter_network_mode_mobile),
+            selected = networkMode == 2,
+            onClick = { settings.putInt(pluginId, SpeedMeterKeys.NETWORK_MODE, 2) }
+        )
+    }
+
+    AtolyeSettingsSection(title = stringResource(R.string.display_settings)) {
+        AtolyeOptionRow(
+            title = stringResource(R.string.speedmeter_unit_mbps),
+            selected = true,
+            onClick = { settings.putInt(pluginId, SpeedMeterKeys.UNIT, 2) }
+        )
+    }
+
+    AtolyeSettingsSection(title = stringResource(R.string.general_settings)) {
+        AtolyeSwitchRow(
+            title = stringResource(R.string.speedmeter_autostart),
+            description = stringResource(R.string.speedmeter_autostart_desc),
+            checked = autostart,
+            onCheckedChange = {
+                settings.putBoolean(pluginId, SpeedMeterKeys.AUTOSTART, it)
+                SpeedMeterBootReceiver.setAutostart(context, it)
+            },
+            accent = accent
+        )
+
+        AtolyeButton(
+            onClick = onReset,
+            variant = AtolyeButtonVariant.Outlined,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = size(18.dp))
+                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
+                Text(stringResource(R.string.reset), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+            }
+        }
+    }
+
+    AtolyeReliableWorkCard(
+        isIgnoring = isIgnoringBatteryOpt(context),
+        onOpenBatterySettings = { openBatteryOptSettings(context) },
+        onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+    )
+
+    AtolyeInfoCard(
+        title = stringResource(R.string.speedmeter_info_title),
+        text = stringResource(R.string.speedmeter_info_text),
+        icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+        iconTint = MaterialTheme.colorScheme.primary
+    )
 }
 
 @Composable
@@ -414,20 +378,15 @@ fun SpeedControlCard(
     unitMode: Int,
     onToggle: () -> Unit
 ) {
-    Card(
+    val accent = AtolyeColorTokens.PluginAccentSpeedMeter
+
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isRunning) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            }
-        )
+        variant = com.atolye.design.AtolyeCardVariant.Highlight
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -441,7 +400,7 @@ fun SpeedControlCard(
                         Icon(
                             imageVector = Icons.Default.ArrowDownward,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = accent
                         )
                     }
                 )
@@ -464,46 +423,26 @@ fun SpeedControlCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = if (isRunning) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(16.dp)
+                    tint = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = size(16.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(Modifier.width(AtolyeSpacing.InsetXs))
                 Text(
-                    text = if (isRunning) {
-                        stringResource(R.string.service_running)
-                    } else {
-                        stringResource(R.string.service_stopped)
-                    },
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = if (isRunning) stringResource(R.string.service_running) else stringResource(R.string.service_stopped),
+                    style = AtolyeTextStyles.Caption().copy(
+                        color = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 )
             }
 
-            Button(
+            AtolyeButton(
                 onClick = onToggle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = AtolyeShapes.ButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isRunning) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    }
-                )
+                variant = if (isRunning) AtolyeButtonVariant.Destructive else AtolyeButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (isRunning) {
-                        stringResource(R.string.stop_service)
-                    } else {
-                        stringResource(R.string.service_start)
-                    },
-                    fontWeight = FontWeight.Medium
+                    text = if (isRunning) stringResource(R.string.stop_service) else stringResource(R.string.service_start),
+                    style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium)
                 )
             }
         }
@@ -522,18 +461,10 @@ private fun SpeedValue(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon()
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(Modifier.width(4.dp))
+            Text(text = label, style = AtolyeTextStyles.Caption())
         }
-        Text(
-            text = value,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text(text = value, style = AtolyeTextStyles.MetricLarge())
     }
 }
 
@@ -543,27 +474,20 @@ fun UsageStatsCard(
     unitMode: Int,
     onReset: () -> Unit
 ) {
-    Card(
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        variant = com.atolye.design.AtolyeCardVariant.Secondary
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.data_usage),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(text = stringResource(R.string.data_usage), style = AtolyeTextStyles.SectionHeader())
                 TextButton(onClick = onReset) {
                     Text(stringResource(R.string.reset))
                 }
@@ -591,52 +515,8 @@ fun UsageStatsCard(
 @Composable
 private fun UsageValue(label: String, value: String) {
     Column {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun ReliableWorkCard() {
-    val context = LocalContext.current
-    var ignoring by remember { mutableStateOf(isIgnoringBatteryOpt(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val current by rememberUpdatedState(newValue = { ignoring = isIgnoringBatteryOpt(context) })
-    DisposableEffect(lifecycleOwner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) current() }
-        lifecycleOwner.lifecycle.addObserver(obs)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.reliable_section), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-            Text(
-                "${stringResource(R.string.battery_opt_status)}: " +
-                    if (ignoring) stringResource(R.string.battery_opt_granted) else stringResource(R.string.battery_opt_not_granted),
-                fontSize = 13.sp,
-                color = if (ignoring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
-            OutlinedButton(onClick = { openBatteryOptSettings(context) }, shape = AtolyeShapes.ButtonShape) {
-                Text(stringResource(R.string.open_battery_settings))
-            }
-            OutlinedButton(onClick = { openAppLaunchOrInfo(context) }, shape = AtolyeShapes.ButtonShape) {
-                Text(stringResource(R.string.open_app_launch))
-            }
-        }
+        Text(text = label, style = AtolyeTextStyles.Caption())
+        Text(text = value, style = AtolyeTextStyles.MetricMedium())
     }
 }
 
@@ -667,114 +547,6 @@ private fun openAppLaunchOrInfo(context: Context) {
     for (i in intents) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(i) }.isSuccess) return
-    }
-}
-
-@Composable
-private fun InfoCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.speedmeter_info_title),
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Text(
-                text = stringResource(R.string.speedmeter_info_text),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            HorizontalDivider()
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    description: String,
-    trailing: @Composable () -> Unit = {},
-    enabled: Boolean = true
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, fontSize = 15.sp)
-            Text(
-                text = description,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        trailing()
-    }
-}
-
-@Composable
-private fun OptionRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = title, fontSize = 14.sp)
     }
 }
 

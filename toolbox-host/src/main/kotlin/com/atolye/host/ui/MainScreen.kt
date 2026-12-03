@@ -4,10 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,26 +12,17 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -63,11 +51,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,8 +62,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.atolye.design.AtolyeAppLogo
-import com.atolye.design.AtolyePluginIcon
-import com.atolye.design.AtolyeShapes
+import com.atolye.design.AtolyeMainHeader
+import com.atolye.design.AtolyeMainScaffold
+import com.atolye.design.AtolyeSectionHeader
 import com.atolye.design.AtolyeThemeType
 import com.atolye.host.AtolyeApplication
 import com.atolye.host.R
@@ -88,8 +73,12 @@ import com.atolye.host.ui.components.LoadingGrid
 import com.atolye.host.ui.components.PluginGrid
 import com.atolye.host.ui.components.categoryLabel
 import com.toolbox.contract.PluginPermission
-import kotlin.math.cos
-import kotlin.math.sin
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeButton
+import com.atolye.design.AtolyeButtonVariant
+import com.atolye.design.AtolyeIconButton
+import com.atolye.design.AtolyeColorTokens
 
 @Composable
 private fun OnResume(action: () -> Unit) {
@@ -149,7 +138,6 @@ fun MainScreen(
 
     // Tema değişikliğinde snackbar göster
     val currentTheme by app.theme.collectAsState()
-    // Tema isimlerini compose dışında çözmek için context kullan
     val themeName = remember(currentTheme) {
         when (currentTheme) {
             AtolyeThemeType.KAGIT -> context.getString(R.string.theme_kagit)
@@ -163,76 +151,42 @@ fun MainScreen(
         snackbarHostState.showSnackbar(message = "Tema: $themeName", duration = SnackbarDuration.Short)
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+    AtolyeMainScaffold(
+        themeType = themeType,
+        onThemeChange = onThemeChange,
+        onRefresh = { viewModel.loadPlugins() },
+        onSettings = onSettingsClick,
+        pluginCount = visibleItems.size,
+        hiddenCount = hiddenCount,
+        showHidden = showHidden,
+        onToggleHidden = { showHidden = !showHidden },
+        snackbarHostState = snackbarHostState
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
+                .weight(1f)
         ) {
-            HexBackground(modifier = Modifier.matchParentSize(), tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
-            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                HeaderSection(
-                    pluginCount = visibleItems.size,
-                    hiddenCount = hiddenCount,
-                    showHidden = showHidden,
-                    onToggleHidden = { showHidden = !showHidden },
-                    onThemeClick = { app.cycleTheme() },
-                    onRefreshClick = { viewModel.loadPlugins() },
-                    onSettingsClick = onSettingsClick
+            when {
+                isLoading && items.isEmpty() -> LoadingGrid(modifier = Modifier.weight(1f))
+                items.isEmpty() -> EmptyPluginsState(modifier = Modifier.weight(1f))
+                else -> PluginGrid(
+                    items = visibleItems,
+                    onPluginClick = onPluginClick,
+                    onPowerClick = { tryTogglePower(it) },
+                    onHideToggle = { viewModel.setPluginHidden(it.plugin.metadata.pluginId, !it.hidden) },
+                    onEditCard = { editItem = it },
+                    onQuickSettingChange = { item, k, v -> viewModel.setQuickSetting(item, k, v) },
+                    modifier = Modifier.weight(1f),
+                    onReorder = { fromIndex, toIndex ->
+                        // Map visible indices back to full items indices for persistence
+                        val visibleToFull = visibleItems.map { fullItems.indexOf(it) }
+                        val fromFull = visibleToFull[fromIndex]
+                        val toFull = visibleToFull[toIndex]
+                        viewModel.updatePluginOrder(fromFull, toFull)
+                    }
                 )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.plugins_title),
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = stringResource(R.string.installed_plugins_count, visibleItems.size),
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 22.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                )
-                Spacer(Modifier.height(6.dp))
-
-                when {
-                    isLoading && items.isEmpty() -> LoadingGrid(modifier = Modifier.weight(1f))
-                    items.isEmpty() -> EmptyPluginsState(modifier = Modifier.weight(1f))
-                    else -> PluginGrid(
-                        items = visibleItems,
-                        onPluginClick = onPluginClick,
-                        onPowerClick = { tryTogglePower(it) },
-                        onHideToggle = { viewModel.setPluginHidden(it.plugin.metadata.pluginId, !it.hidden) },
-                        onEditCard = { editItem = it },
-                        onQuickSettingChange = { item, k, v -> viewModel.setQuickSetting(item, k, v) },
-                        modifier = Modifier.weight(1f),
-                        onReorder = { fromIndex, toIndex ->
-                            // Map visible indices back to full items indices for persistence
-                            val visibleToFull = visibleItems.map { fullItems.indexOf(it) }
-                            val fromFull = visibleToFull[fromIndex]
-                            val toFull = visibleToFull[toIndex]
-                            viewModel.updatePluginOrder(fromFull, toFull)
-                        }
-                    )
-                }
             }
         }
     }
@@ -268,91 +222,7 @@ fun MainScreen(
     }
 }
 
-@Composable
-private fun HeaderSection(
-    pluginCount: Int,
-    hiddenCount: Int,
-    showHidden: Boolean,
-    onToggleHidden: () -> Unit,
-    onThemeClick: () -> Unit,
-    onRefreshClick: () -> Unit,
-    onSettingsClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.weight(1f)) {
-            AtolyeAppLogo(size = 54.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Atölye", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, lineHeight = 46.sp)
-                Text("Araçlarını tek yerde topla", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (hiddenCount > 0) {
-                TextButton(onClick = onToggleHidden) {
-                    Text(if (showHidden) stringResource(R.string.hide_hidden) else stringResource(R.string.show_hidden), fontSize = 12.sp)
-                }
-            }
-            CircleActionButton(onClick = onThemeClick, contentDescription = stringResource(R.string.change_theme)) {
-                Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
-            CircleActionButton(onClick = onRefreshClick, contentDescription = stringResource(R.string.refresh)) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
-            CircleActionButton(onClick = onSettingsClick, contentDescription = stringResource(R.string.open_settings)) {
-                Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CircleActionButton(onClick: () -> Unit, contentDescription: String, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            .clickable(onClick = onClick, onClickLabel = contentDescription),
-        contentAlignment = Alignment.Center
-    ) { content() }
-}
-
-@Composable
-private fun HexBackground(modifier: Modifier = Modifier, tint: Color) {
-    Canvas(modifier = modifier) {
-        val r = 34.dp.toPx()
-        val w = r * 1.732f
-        val hStep = r * 1.5f
-        var row = 0
-        var y = -r
-        while (y < size.height + r) {
-            val xOffset = if (row % 2 == 0) 0f else w / 2f
-            var x = -w + xOffset
-            while (x < size.width + w) {
-                val path = Path()
-                for (i in 0..5) {
-                    val a = Math.toRadians((i * 60 - 30).toDouble())
-                    val px = x + (r * cos(a)).toFloat()
-                    val py = y + (r * sin(a)).toFloat()
-                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                }
-                path.close()
-                drawPath(path, color = tint, style = Stroke(width = 1.dp.toPx()))
-                x += w
-            }
-            y += hStep
-            row++
-        }
-    }
-}
-
+/** Kart düzenleme dialog - hızlı ayar seçimi */
 @Composable
 fun EditCardDialog(item: PluginUiItem, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
     val all = item.plugin.metadata.quickSettings
@@ -363,10 +233,13 @@ fun EditCardDialog(item: PluginUiItem, onDismiss: () -> Unit, onSave: (List<Stri
         title = { Text(stringResource(R.string.card_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.card_edit_desc), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.card_edit_desc), style = AtolyeTextStyles.Caption())
                 all.forEach { qs ->
                     val checked = selected.contains(qs.key)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Checkbox(
                             checked = checked,
                             onCheckedChange = { c ->
@@ -376,8 +249,8 @@ fun EditCardDialog(item: PluginUiItem, onDismiss: () -> Unit, onSave: (List<Stri
                             },
                             enabled = checked || selected.size < 3
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(qs.title.ifBlank { qs.key }, fontSize = 14.sp)
+                        Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
+                        Text(qs.title.ifBlank { qs.key }, style = AtolyeTextStyles.BodyMedium())
                     }
                 }
             }
@@ -408,46 +281,34 @@ fun PluginSettingsScreen(
     val selectedItem = items.firstOrNull { it.plugin.metadata.pluginId == selectedId }
         ?: items.firstOrNull()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.settings_screen_title),
-                        maxLines = 1,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
+    com.atolye.design.AtolyeScaffold(
+        title = stringResource(R.string.settings_screen_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             Text(
                 text = stringResource(R.string.settings_select_plugin),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = AtolyeTextStyles.CaptionBold()
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap),
+                verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
+            ) {
                 items.forEach { item ->
-                    FilterChip(
+                    com.atolye.design.AtolyeFilterChip(
                         selected = item.plugin.metadata.pluginId == selectedItem?.plugin?.metadata?.pluginId,
                         onClick = { onSelect(item.plugin.metadata.pluginId) },
-                        label = { Text(item.plugin.metadata.name, fontSize = 12.sp) }
+                        label = item.plugin.metadata.name,
+                        accent = com.atolye.design.AtolyeColorTokens.pluginAccent(item.plugin.metadata.pluginId)
                     )
                 }
             }
@@ -456,8 +317,7 @@ fun PluginSettingsScreen(
             if (selectedItem == null) {
                 Text(
                     stringResource(R.string.no_plugins_installed),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             } else {
                 PluginSettingsContent(
@@ -481,73 +341,97 @@ private fun PluginSettingsContent(
 ) {
     val plugin = item.plugin
     val metadata = plugin.metadata
+    val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(metadata.pluginId)
 
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AtolyePluginIcon(pluginId = metadata.pluginId, size = 64.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)) {
+        // Plugin Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg)
+        ) {
+            com.atolye.design.AtolyePluginIcon(pluginId = metadata.pluginId, size = 64.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(metadata.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(categoryLabel(metadata.category), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.version_format, metadata.version), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(metadata.name, style = AtolyeTextStyles.CardTitle())
+                com.atolye.design.AtolyeCategoryLabel(category = metadata.category)
+                Text(
+                    stringResource(R.string.version_format, metadata.version),
+                    style = AtolyeTextStyles.Caption()
+                )
                 Text(
                     if (item.runtime.running) stringResource(R.string.plugin_running) else stringResource(R.string.plugin_stopped),
-                    fontSize = 12.sp,
-                    color = if (item.runtime.running) Color(0xFF159764) else MaterialTheme.colorScheme.onSurfaceVariant
+                    style = AtolyeTextStyles.Caption().copy(
+                        color = if (item.runtime.running) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 )
             }
         }
 
-        Text(metadata.description, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(metadata.description, style = AtolyeTextStyles.BodyLarge())
 
-        Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth().height(50.dp), shape = AtolyeShapes.ButtonShape) {
-            Text(stringResource(R.string.open_plugin), fontWeight = FontWeight.Medium)
-        }
-        OutlinedButton(onClick = onPowerToggle, modifier = Modifier.fillMaxWidth().height(48.dp), shape = AtolyeShapes.ButtonShape) {
-            Text(if (item.runtime.running) stringResource(R.string.stop_action) else stringResource(R.string.start_action))
-        }
-        OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth().height(48.dp), shape = AtolyeShapes.ButtonShape) {
-            Text(stringResource(R.string.plugin_settings))
+        // Action Buttons
+        Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)) {
+            AtolyeButton(
+                onClick = onLaunch,
+                variant = AtolyeButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.open_plugin), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+            }
+            AtolyeButton(
+                onClick = onPowerToggle,
+                variant = AtolyeButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (item.runtime.running) stringResource(R.string.stop_action) else stringResource(R.string.start_action), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+            }
+            AtolyeButton(
+                onClick = onSettings,
+                variant = AtolyeButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.plugin_settings), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+            }
         }
 
-        ReliableWorkSection(pluginPackage = plugin.packageName)
+        // Reliable Work Section
+        com.atolye.design.AtolyeReliableWorkCard(
+            isIgnoring = isIgnoringBatteryOpt(LocalContext.current),
+            onOpenBatterySettings = { openBatteryOptSettings(LocalContext.current) },
+            onOpenAppLaunch = { openAppLaunchOrInfo(LocalContext.current, plugin.packageName) }
+        )
 
-        Text(stringResource(R.string.required_permissions), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        if (metadata.requiredPermissions.isEmpty()) {
-            Text(stringResource(R.string.no_permissions), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            metadata.requiredPermissions.forEach { PermissionRow(it) }
+        // Permissions
+        com.atolye.design.AtolyeSettingsSection(
+            title = stringResource(R.string.required_permissions)
+        ) {
+            if (metadata.requiredPermissions.isEmpty()) {
+                Text(stringResource(R.string.no_permissions), style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+            } else {
+                metadata.requiredPermissions.forEach { permission ->
+                    com.atolye.design.AtolyePermissionRow(permission = permission, modifier = Modifier.padding(vertical = AtolyeSpacing.InsetXs))
+                }
+            }
         }
-        Text(stringResource(R.string.installed_version_format, plugin.installedVersion), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Text(
+            stringResource(R.string.installed_version_format, plugin.installedVersion),
+            style = AtolyeTextStyles.Overline()
+        )
     }
 }
+
+// ============================================================================
+// YARDIMCI FONKSIYONLAR (Host-specific)
+// ============================================================================
 
 @Composable
-fun ReliableWorkSection(pluginPackage: String) {
-    val context = LocalContext.current
-    var ignoring by remember { mutableStateOf(isIgnoringBatteryOpt(context)) }
-    OnResume { ignoring = isIgnoringBatteryOpt(context) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.reliable_section), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text(
-            "${stringResource(R.string.battery_opt_status)}: " + if (ignoring) stringResource(R.string.battery_opt_granted) else stringResource(R.string.battery_opt_not_granted),
-            fontSize = 13.sp,
-            color = if (ignoring) Color(0xFF159764) else MaterialTheme.colorScheme.error
-        )
-        OutlinedButton(onClick = { openBatteryOptSettings(context) }, shape = AtolyeShapes.ButtonShape) {
-            Text(stringResource(R.string.open_battery_settings))
-        }
-        OutlinedButton(onClick = { openAppLaunchOrInfo(context, pluginPackage) }, shape = AtolyeShapes.ButtonShape) {
-            Text(stringResource(R.string.open_app_launch))
-        }
-    }
-}
-
-fun isIgnoringBatteryOpt(context: android.content.Context): Boolean {
+private fun isIgnoringBatteryOpt(context: android.content.Context): Boolean {
     val pm = context.getSystemService(PowerManager::class.java) ?: return true
     return pm.isIgnoringBatteryOptimizations(context.packageName)
 }
 
-fun openBatteryOptSettings(context: android.content.Context) {
+private fun openBatteryOptSettings(context: android.content.Context) {
     val intents = listOf(
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(Uri.parse("package:${context.packageName}")),
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
@@ -558,7 +442,7 @@ fun openBatteryOptSettings(context: android.content.Context) {
     }
 }
 
-fun openAppLaunchOrInfo(context: android.content.Context, packageName: String) {
+private fun openAppLaunchOrInfo(context: android.content.Context, packageName: String) {
     val intents = listOf(
         Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
         Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
@@ -568,32 +452,5 @@ fun openAppLaunchOrInfo(context: android.content.Context, packageName: String) {
     for (i in intents) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(i) }.isSuccess) return
-    }
-}
-
-@Composable
-private fun PermissionRow(permission: PluginPermission) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Icon(
-            imageVector = if (permission.isRequired) Icons.Default.Check else Icons.Default.Close,
-            contentDescription = null,
-            tint = if (permission.isRequired) Color(0xFF159764) else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp).size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(permission.title.ifBlank { permission.permission }, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    if (permission.isRequired) stringResource(R.string.permission_required) else stringResource(R.string.permission_optional),
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-            if (permission.description.isNotBlank()) {
-                Text(permission.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
     }
 }

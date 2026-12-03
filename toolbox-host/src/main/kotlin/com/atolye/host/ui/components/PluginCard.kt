@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atolye.design.AtolyeAppLogo
 import com.atolye.design.AtolyeCard
+import com.atolye.design.AtolyeCardVariant
 import com.atolye.design.AtolyeFilterChip
 import com.atolye.design.AtolyePluginIcon
 import com.atolye.design.AtolyePowerButton
@@ -75,6 +76,11 @@ import com.toolbox.contract.PluginCategory
 import com.toolbox.contract.PluginMetadata
 import com.toolbox.contract.PluginQuickSetting
 import com.toolbox.contract.QuickSettingType
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeQuickSettingRow
+import com.atolye.design.AtolyeToggleButton
 
 @Composable
 fun PluginCard(
@@ -89,7 +95,7 @@ fun PluginCard(
 ) {
     val plugin = item.plugin
     val metadata = plugin.metadata
-    val accent = pluginAccent(metadata.pluginId, metadata.category)
+    val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId)
     val running = item.runtime.running
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -132,6 +138,7 @@ fun PluginCard(
                     }
                 }
             },
+        variant = AtolyeCardVariant.Primary,
         accent = accent,
         onClick = onCardClick,
         onLongClick = { menuExpanded = true }
@@ -139,25 +146,21 @@ fun PluginCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
             AtolyePluginIcon(
                 pluginId = metadata.pluginId,
                 size = 44.dp,
-                speedColor = pluginAccent("com.toolbox.plugin.speedmeter", PluginCategory.NETWORK),
-                keepAwakeColor = pluginAccent("com.toolbox.plugin.keepawake", PluginCategory.DISPLAY),
-                audioColor = pluginAccent("com.toolbox.plugin.sessecici", PluginCategory.MEDIA),
-                sleepColor = pluginAccent("com.toolbox.plugin.uykucu", PluginCategory.TOOLS),
+                speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
+                keepAwakeColor = AtolyeColorTokens.PluginAccentKeepAwake,
+                audioColor = AtolyeColorTokens.PluginAccentSesSecici,
+                sleepColor = AtolyeColorTokens.PluginAccentUykucu,
                 fallbackColor = accent
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = metadata.name,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = AtolyeTextStyles.CardTitle()
                 )
                 AtolyeStatusChip(
                     running = running,
@@ -196,16 +199,14 @@ fun PluginCard(
         val runtimeLine = runtimeSummary(item)
         Text(
             text = runtimeLine ?: metadata.description,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            color = if (runtimeLine != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (runtimeLine != null) AtolyeTextStyles.BodySmall() else AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             maxLines = if (runtimeLine != null) 2 else 3,
             overflow = TextOverflow.Ellipsis
         )
 
         val qs = visibleQuickSettings(item)
         if (qs.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
                 qs.forEach { setting ->
                     AtolyeQuickSettingRow(
                         setting = setting,
@@ -219,48 +220,15 @@ fun PluginCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-fun AtolyeQuickSettingRow(
-    setting: PluginQuickSetting,
-    currentValue: String,
-    accent: Color,
-    onChange: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = setting.title,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium
-        )
-        if (setting.type == QuickSettingType.TOGGLE) {
-            val checked = currentValue.equals("true", ignoreCase = true) || currentValue == "1"
-            AtolyeSwitch(
-                checked = checked,
-                onCheckedChange = { onChange(if (it) "true" else "false") },
-                accent = accent
-            )
-        } else {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                setting.options.forEach { opt ->
-                    val selected = opt.value == currentValue
-                    AtolyeFilterChip(
-                        selected = selected,
-                        onClick = { onChange(opt.value) },
-                        label = opt.label.ifBlank { opt.value },
-                        accent = accent
-                    )
-                }
-            }
-        }
-    }
-}
+// ============================================================================
+// QUICK SETTING ROW - Uses unified design system component
+// ============================================================================
 
-// AddPluginCard REMOVED (A1 - moved to header as icon button)
+// AtolyeQuickSettingRow is now in AtolyeSettings.kt
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
 
 fun visibleQuickSettings(item: PluginUiItem): List<PluginQuickSetting> {
     val all = item.plugin.metadata.quickSettings
@@ -293,29 +261,12 @@ fun runtimeSummary(item: PluginUiItem): String? {
     return parts.joinToString(" • ").ifBlank { null }
 }
 
-fun pluginAccent(pluginId: String, category: PluginCategory): Color {
-    return when (pluginId) {
-        "com.toolbox.plugin.speedmeter" -> Color(0xFF00A8B5)
-        "com.toolbox.plugin.keepawake" -> Color(0xFFF39220)
-        "com.toolbox.plugin.sessecici" -> Color(0xFF5B5FAE)
-        "com.toolbox.plugin.uykucu" -> Color(0xFF294D70)
-        else -> when (category) {
-            PluginCategory.NETWORK -> Color(0xFF00A8B5)
-            PluginCategory.DISPLAY -> Color(0xFFF39220)
-            PluginCategory.MEDIA -> Color(0xFF5B5FAE)
-            PluginCategory.TOOLS, PluginCategory.PRODUCTIVITY -> Color(0xFF203B56)
-            PluginCategory.SYSTEM -> Color(0xFF294D70)
-            PluginCategory.DEVELOPER -> Color(0xFF159764)
-        }
-    }
-}
-
 fun categoryLabel(category: PluginCategory): String = when (category) {
-    PluginCategory.TOOLS -> "Araçlar"
-    PluginCategory.NETWORK -> "Ağ"
-    PluginCategory.DISPLAY -> "Ekran"
-    PluginCategory.SYSTEM -> "Sistem"
-    PluginCategory.DEVELOPER -> "Geliştirici"
-    PluginCategory.MEDIA -> "Medya"
-    PluginCategory.PRODUCTIVITY -> "Verimlilik"
+    PluginCategory.TOOLS -> stringResource(com.atolye.host.R.string.category_tools)
+    PluginCategory.NETWORK -> stringResource(com.atolye.host.R.string.category_network)
+    PluginCategory.DISPLAY -> stringResource(com.atolye.host.R.string.category_display)
+    PluginCategory.SYSTEM -> stringResource(com.atolye.host.R.string.category_system)
+    PluginCategory.DEVELOPER -> stringResource(com.atolye.host.R.string.category_developer)
+    PluginCategory.MEDIA -> stringResource(com.atolye.host.R.string.category_media)
+    PluginCategory.PRODUCTIVITY -> stringResource(com.atolye.host.R.string.category_productivity)
 }

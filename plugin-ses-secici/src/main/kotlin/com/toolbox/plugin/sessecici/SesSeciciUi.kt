@@ -67,6 +67,17 @@ import com.atolye.design.AtolyeTheme
 import com.atolye.design.AtolyeThemeStore
 import com.toolbox.plugin.PluginSettingsManager
 import kotlinx.coroutines.delay
+import com.atolye.design.AtolyeScaffold
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeSettingsSection
+import com.atolye.design.AtolyeSwitchRow
+import com.atolye.design.AtolyeButton
+import com.atolye.design.AtolyeButtonVariant
+import com.atolye.design.AtolyeInfoCard
+import com.atolye.design.AtolyeReliableWorkCard
+import com.atolye.design.AtolyeOnResume
 
 @Composable
 fun SesSeciciTheme(content: @Composable () -> Unit) {
@@ -104,6 +115,7 @@ private fun RequestNotifPermissionIfNeeded() {
 fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val pluginId = SesSeciciKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentSesSecici
 
     val notifEnabled by settings.observeBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, true).collectAsState()
     val autoApply by settings.observeBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, true).collectAsState()
@@ -127,165 +139,203 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
     }
     RequestNotifPermissionIfNeeded()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.plugin_sessecici_name), fontWeight = FontWeight.SemiBold) },
-                actions = {
-                    IconButton(onClick = { refreshTick++ }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings)) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
+    AtolyeScaffold(
+        title = stringResource(R.string.plugin_sessecici_name),
+        subtitle = stringResource(R.string.plugin_sessecici_short),
+        actions = {
+            IconButton(onClick = { refreshTick++ }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) }
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings)) }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
-                SectionHeader(stringResource(R.string.section_outputs), stringResource(R.string.section_outputs_desc))
+                Text(
+                    text = stringResource(R.string.section_outputs),
+                    style = AtolyeTextStyles.SectionHeader()
+                )
+                Text(
+                    text = stringResource(R.string.section_outputs_desc),
+                    style = AtolyeTextStyles.Caption()
+                )
             }
+
             if (devices.isEmpty()) {
-                item { InfoCard(stringResource(R.string.no_devices)) }
+                item { AtolyeInfoCard(text = stringResource(R.string.no_devices)) }
             } else {
                 items(devices, key = { it.key }) { d ->
-                    DeviceCard(
-                        device = d,
-                        currentVolume = currentVolume,
-                        onVolumeChange = { v ->
-                            currentVolume = v
-                            SesSeciciAudio.setMusicVolume(context, v)
-                            if (d.remember) SesSeciciAudio.saveDeviceVolume(settings, d.key, v, true)
-                        },
-                        onRememberChange = { rem ->
-                            SesSeciciAudio.saveDeviceVolume(settings, d.key, currentVolume, rem)
-                            refresh()
-                        },
-                        onSelect = {
-                            val (ok, _) = SesSeciciAudio.trySwitchOutput(context, d.info)
-                            message = if (ok) null else unsupportedMsg
-                            refresh()
-                        }
-                    )
+                    item {
+                        SesSeciciDeviceCard(
+                            device = d,
+                            currentVolume = currentVolume,
+                            onVolumeChange = { v ->
+                                currentVolume = v
+                                SesSeciciAudio.setMusicVolume(context, v)
+                                if (d.remember) SesSeciciAudio.saveDeviceVolume(settings, d.key, v, true)
+                            },
+                            onRememberChange = { rem ->
+                                SesSeciciAudio.saveDeviceVolume(settings, d.key, currentVolume, rem)
+                                refresh()
+                            },
+                            onSelect = {
+                                val (ok, _) = SesSeciciAudio.trySwitchOutput(context, d.info)
+                                message = if (ok) null else unsupportedMsg
+                                refresh()
+                            }
+                        )
+                    }
                 }
             }
 
-            item { message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) } }
-            item { InfoCard(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.switch_hint_api31) else stringResource(R.string.switch_hint_legacy)) }
+            item { message?.let { Text(it, style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error)) } }
+            item { AtolyeInfoCard(text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.switch_hint_api31) else stringResource(R.string.switch_hint_legacy)) }
 
             item {
-                SectionHeader(stringResource(R.string.section_app_audio), stringResource(R.string.section_app_audio_desc))
+                Text(
+                    text = stringResource(R.string.section_app_audio),
+                    style = AtolyeTextStyles.SectionHeader()
+                )
+                Text(
+                    text = stringResource(R.string.section_app_audio_desc),
+                    style = AtolyeTextStyles.Caption()
+                )
             }
+
             item {
-                Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.atolye.design.AtolyeCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = com.atolye.design.AtolyeCardVariant.Secondary
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+                        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.app_audio_experimental), fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
+                            Text(stringResource(R.string.app_audio_experimental), style = AtolyeTextStyles.CardTitle())
                         }
                         if (!experimental) {
-                            Text(stringResource(R.string.app_audio_unsupported), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(stringResource(R.string.app_audio_limited), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedButton(onClick = { settings.putBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, true) }) {
+                            Text(stringResource(R.string.app_audio_unsupported), style = AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text(stringResource(R.string.app_audio_limited), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            AtolyeButton(
+                                onClick = { settings.putBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, true) },
+                                variant = AtolyeButtonVariant.Outlined
+                            ) {
                                 Text("Denemeyi Göster")
                             }
                         } else {
                             val count = try { SesSeciciAudio.audioManager(context).activePlaybackConfigurations.size } catch (_: Throwable) { 0 }
-                            Text(stringResource(R.string.app_audio_limited), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.app_audio_limited), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                             Text(
                                 if (count > 0) "Algılanan aktif oynatma oturumu: $count (uygulama bazlı ayrı ses seviyesi bu cihazda sistemce desteklenmiyor; çökme önlemek için kontrol devre dışı)." else stringResource(R.string.app_audio_no_apps),
-                                fontSize = 13.sp
+                                style = AtolyeTextStyles.BodySmall()
                             )
-                            Text(stringResource(R.string.app_audio_unsupported), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.app_audio_unsupported), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error))
                         }
                     }
                 }
             }
 
             item {
-                SectionHeader(stringResource(R.string.section_settings), stringResource(R.string.section_settings_desc))
+                Text(
+                    text = stringResource(R.string.section_settings),
+                    style = AtolyeTextStyles.SectionHeader()
+                )
+                Text(
+                    text = stringResource(R.string.section_settings_desc),
+                    style = AtolyeTextStyles.Caption()
+                )
             }
+
             item {
-                Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SettingSwitch(stringResource(R.string.auto_apply_on_connect), stringResource(R.string.auto_apply_on_connect_desc), autoApply) {
+                AtolyeSettingsSection(title = stringResource(R.string.section_settings)) {
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.auto_apply_on_connect),
+                        description = stringResource(R.string.auto_apply_on_connect_desc),
+                        checked = autoApply,
+                        onCheckedChange = {
                             settings.putBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, it)
                             SesSeciciDeviceService.start(context)
-                        }
-                        HorizontalDivider()
-                        SettingSwitch(stringResource(R.string.notification_enabled), stringResource(R.string.notification_enabled_desc), notifEnabled) {
+                        },
+                        accent = accent
+                    )
+                    HorizontalDivider()
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.notification_enabled),
+                        description = stringResource(R.string.notification_enabled_desc),
+                        checked = notifEnabled,
+                        onCheckedChange = {
                             settings.putBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, it)
                             if (it) SesSeciciDeviceService.start(context) else SesSeciciDeviceService.refresh(context)
                             SesSeciciDeviceService.start(context)
-                        }
-                    }
+                        },
+                        accent = accent
+                    )
                 }
             }
+
+            item { AtolyeReliableWorkCard(
+                isIgnoring = isIgnoringBatteryOpt(context),
+                onOpenBatterySettings = { openBatteryOptSettings(context) },
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+            )}
         }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String, desc: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-        Text(desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun DeviceCard(
+private fun SesSeciciDeviceCard(
     device: OutputDeviceUi,
     currentVolume: Int,
     onVolumeChange: (Int) -> Unit,
     onRememberChange: (Boolean) -> Unit,
     onSelect: () -> Unit
 ) {
-    Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val accent = AtolyeColorTokens.PluginAccentSesSecici
+
+    com.atolye.design.AtolyeCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = com.atolye.design.AtolyeCardVariant.Primary,
+        accent = accent
+    ) {
+        Column(
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(device.name, fontWeight = FontWeight.Medium)
-                    Text(device.typeLabel + if (device.isCurrent) " • ${stringResource(R.string.active_output)}" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(device.name, style = AtolyeTextStyles.CardTitle())
+                    Text(device.typeLabel + if (device.isCurrent) " • ${stringResource(R.string.active_output)}" else "", style = AtolyeTextStyles.Caption())
                 }
-                OutlinedButton(onClick = onSelect) { Text("Seç") }
+                AtolyeButton(
+                    onClick = onSelect,
+                    variant = AtolyeButtonVariant.Outlined
+                ) { Text("Seç") }
             }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ses", fontSize = 12.sp)
-                Spacer(Modifier.width(8.dp))
+                Text("Ses", style = AtolyeTextStyles.Caption())
+                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
                 Slider(value = currentVolume.toFloat(), onValueChange = { onVolumeChange(it.toInt()) }, valueRange = 0f..device.maxVolume.toFloat(), modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text("$currentVolume/${device.maxVolume}", fontSize = 12.sp)
+                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
+                Text("$currentVolume/${device.maxVolume}", style = AtolyeTextStyles.Caption())
             }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.remember_device), fontSize = 14.sp)
-                    Text(stringResource(R.string.remember_device_desc), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.remember_device), style = AtolyeTextStyles.BodySmall())
+                    Text(stringResource(R.string.remember_device_desc), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
                 Switch(checked = device.remember, onCheckedChange = onRememberChange)
             }
         }
-    }
-}
-
-@Composable
-private fun SettingSwitch(title: String, desc: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) { Text(title); Text(desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onChecked)
-    }
-}
-
-@Composable
-private fun InfoCard(text: String) {
-    Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Text(text, modifier = Modifier.padding(16.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -294,51 +344,51 @@ private fun InfoCard(text: String) {
 fun SesSeciciSettingsScreen(settings: PluginSettingsManager, onBack: () -> Unit) {
     val context = LocalContext.current
     val pluginId = SesSeciciKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentSesSecici
+
     val notifEnabled by settings.observeBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, true).collectAsState()
     val autoApply by settings.observeBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, true).collectAsState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sessecici_settings_title)) },
-                navigationIcon = { androidx.compose.material3.IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back)) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SettingSwitch(stringResource(R.string.auto_apply_on_connect), stringResource(R.string.auto_apply_on_connect_desc), autoApply) {
-                        settings.putBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, it); SesSeciciDeviceService.start(context)
-                    }
+    AtolyeScaffold(
+        title = stringResource(R.string.sessecici_settings_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
+        ) {
+            item {
+                AtolyeSettingsSection(title = stringResource(R.string.section_settings)) {
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.auto_apply_on_connect),
+                        description = stringResource(R.string.auto_apply_on_connect_desc),
+                        checked = autoApply,
+                        onCheckedChange = {
+                            settings.putBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, it); SesSeciciDeviceService.start(context)
+                        },
+                        accent = accent
+                    )
                     HorizontalDivider()
-                    SettingSwitch(stringResource(R.string.notification_enabled), stringResource(R.string.notification_enabled_desc), notifEnabled) {
-                        settings.putBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, it); SesSeciciDeviceService.start(context)
-                    }
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.notification_enabled),
+                        description = stringResource(R.string.notification_enabled_desc),
+                        checked = notifEnabled,
+                        onCheckedChange = {
+                            settings.putBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, it); SesSeciciDeviceService.start(context)
+                        },
+                        accent = accent
+                    )
                 }
             }
-            ReliableWorkCard()
-        }
-    }
-}
 
-@Composable
-private fun ReliableWorkCard() {
-    val context = LocalContext.current
-    var ignoring by remember { mutableStateOf(isIgnoringBatteryOpt(context)) }
-    OnResume { ignoring = isIgnoringBatteryOpt(context) }
-    Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.reliable_section), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-            Text(
-                "${stringResource(R.string.battery_opt_status)}: " + if (ignoring) stringResource(R.string.battery_opt_granted) else stringResource(R.string.battery_opt_not_granted),
-                fontSize = 13.sp,
-                color = if (ignoring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
-            OutlinedButton(onClick = { openBatteryOptSettings(context) }) { Text(stringResource(R.string.open_battery_settings)) }
-            OutlinedButton(onClick = { openAppLaunchOrInfo(context) }) { Text(stringResource(R.string.open_app_launch)) }
+            item { AtolyeReliableWorkCard(
+                isIgnoring = isIgnoringBatteryOpt(context),
+                onOpenBatterySettings = { openBatteryOptSettings(context) },
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+            )}
         }
     }
 }
@@ -371,4 +421,9 @@ private fun openAppLaunchOrInfo(context: Context) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(i) }.isSuccess) return
     }
+}
+
+/** Ana Activity'den ayarları açmak için. */
+fun openSesSeciciSettings(context: Context) {
+    context.startActivity(Intent(context, SesSeciciSettingsActivity::class.java))
 }

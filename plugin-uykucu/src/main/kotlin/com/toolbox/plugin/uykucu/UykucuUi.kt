@@ -76,6 +76,19 @@ import com.atolye.design.AtolyeTheme
 import com.atolye.design.AtolyeThemeStore
 import com.toolbox.plugin.PluginSettingsManager
 import kotlinx.coroutines.delay
+import com.atolye.design.AtolyeScaffold
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeSettingsSection
+import com.atolye.design.AtolyeSwitchRow
+import com.atolye.design.AtolyeOptionRow
+import com.atolye.design.AtolyeButton
+import com.atolye.design.AtolyeButtonVariant
+import com.atolye.design.AtolyeFilterChip
+import com.atolye.design.AtolyeInfoCard
+import com.atolye.design.AtolyeReliableWorkCard
+import com.atolye.design.AtolyeOnResume
 
 @Composable
 fun UykucuTheme(content: @Composable () -> Unit) {
@@ -119,19 +132,6 @@ private fun rememberPerms(): UykucuPerms {
 }
 
 @Composable
-private fun OnResume(action: () -> Unit) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val currentAction by rememberUpdatedState(action)
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) currentAction()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-}
-
-@Composable
 fun RequestNotificationPermissionIfNeeded() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
@@ -154,6 +154,7 @@ fun UykucuScreen(
 ) {
     val context = LocalContext.current
     val pluginId = UykucuKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentUykucu
     val perms = rememberPerms()
 
     val running by settings.observeBoolean(pluginId, UykucuKeys.TIMER_RUNNING, false).collectAsState()
@@ -205,33 +206,26 @@ fun UykucuScreen(
         )
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.plugin_uykucu_name), fontWeight = FontWeight.SemiBold) },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.uykucu_settings_title))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
-        }
-    ) { padding ->
+    AtolyeScaffold(
+        title = stringResource(R.string.plugin_uykucu_name),
+        subtitle = stringResource(R.string.plugin_uykucu_short),
+        actions = {
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.uykucu_settings_title))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             if (actuallyRunning) {
                 item {
-                    RunningCard(
+                    UykucuRunningCard(
                         remainingMs = remaining,
                         onCancel = { UykucuTimerService.cancel(context) },
                         onExtend = { UykucuTimerService.extend(context) }
@@ -239,7 +233,7 @@ fun UykucuScreen(
                 }
             } else {
                 item {
-                    DurationPickerCard(
+                    UykucuDurationPickerCard(
                         selectedMinutes = selectedMinutes,
                         customText = customText,
                         onSelectPreset = { m ->
@@ -261,7 +255,7 @@ fun UykucuScreen(
             }
 
             item {
-                PermissionStatusCard(
+                UykucuPermissionStatusCard(
                     perms = perms,
                     onOpenAccessibility = { showAccessibilityDialog = true },
                     onOpenExactAlarm = { showExactAlarmDialog = true }
@@ -273,31 +267,32 @@ fun UykucuScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DurationPickerCard(
+private fun UykucuDurationPickerCard(
     selectedMinutes: Int,
     customText: String,
     onSelectPreset: (Int) -> Unit,
     onCustomChange: (String) -> Unit,
     onStart: () -> Unit
 ) {
-    Card(
+    val accent = AtolyeColorTokens.PluginAccentUykucu
+
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        variant = com.atolye.design.AtolyeCardVariant.Highlight,
+        accent = accent
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(AtolyeSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
             Text(
                 text = stringResource(R.string.uykucu_select_duration),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                style = AtolyeTextStyles.SectionHeader()
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap), verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)) {
                 UykucuKeys.PRESET_MINUTES.forEach { m ->
-                    FilterChip(
+                    AtolyeFilterChip(
                         selected = selectedMinutes == m && customText.isBlank(),
                         onClick = { onSelectPreset(m) },
-                        label = { Text(stringResource(R.string.uykucu_minutes_short, m)) }
+                        label = stringResource(R.string.uykucu_minutes_short, m),
+                        accent = accent
                     )
                 }
             }
@@ -309,57 +304,58 @@ private fun DurationPickerCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true
             )
-            Button(
+            AtolyeButton(
                 onClick = onStart,
+                variant = AtolyeButtonVariant.Primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = AtolyeShapes.ButtonShape
+                    .height(56.dp)
             ) {
-                Text(stringResource(R.string.uykucu_start), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.uykucu_start), style = AtolyeTextStyles.LabelLarge().copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
             }
         }
     }
 }
 
 @Composable
-private fun RunningCard(
+private fun UykucuRunningCard(
     remainingMs: Long,
     onCancel: () -> Unit,
     onExtend: () -> Unit
 ) {
-    Card(
+    val accent = AtolyeColorTokens.PluginAccentUykucu
+
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        variant = com.atolye.design.AtolyeCardVariant.Highlight,
+        accent = accent
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
         ) {
             Text(
                 text = stringResource(R.string.uykucu_remaining),
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                style = AtolyeTextStyles.BodyLarge()
             )
             Text(
                 text = UykucuFormat.remaining(remainingMs),
                 fontSize = 48.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = accent,
                 textAlign = TextAlign.Center
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
+                AtolyeButton(
                     onClick = onExtend,
-                    modifier = Modifier.weight(1f),
-                    shape = AtolyeShapes.ButtonShape
+                    variant = AtolyeButtonVariant.Outlined,
+                    modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.uykucu_extend_5)) }
-                Button(
+                AtolyeButton(
                     onClick = onCancel,
-                    modifier = Modifier.weight(1f),
-                    shape = AtolyeShapes.ButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    variant = AtolyeButtonVariant.Destructive,
+                    modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.uykucu_cancel)) }
             }
         }
@@ -367,53 +363,42 @@ private fun RunningCard(
 }
 
 @Composable
-private fun PermissionStatusCard(
+private fun UykucuPermissionStatusCard(
     perms: UykucuPerms,
     onOpenAccessibility: () -> Unit,
     onOpenExactAlarm: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val accent = AtolyeColorTokens.PluginAccentUykucu
+
+    AtolyeSettingsSection(title = stringResource(R.string.uykucu_permissions_title)) {
+        PermissionRow(
+            title = stringResource(R.string.permission_accessibility_title),
+            ok = perms.accessibility,
+            onClick = onOpenAccessibility
+        )
+        HorizontalDivider()
+        PermissionRow(
+            title = stringResource(R.string.permission_exact_alarm_title),
+            ok = perms.exactAlarm,
+            onClick = onOpenExactAlarm
+        )
+        HorizontalDivider()
+        PermissionRow(
+            title = stringResource(R.string.permission_post_notifications_title),
+            ok = perms.notifications,
+            onClick = {}
+        )
+        if (!perms.accessibility) {
             Text(
-                text = stringResource(R.string.uykucu_permissions_title),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                text = stringResource(R.string.uykucu_accessibility_missing),
+                style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning)
             )
-            HorizontalDivider()
-            PermissionRow(
-                title = stringResource(R.string.permission_accessibility_title),
-                ok = perms.accessibility,
-                onClick = onOpenAccessibility
+        }
+        if (!perms.exactAlarm) {
+            Text(
+                text = stringResource(R.string.uykucu_exact_alarm_missing),
+                style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning)
             )
-            PermissionRow(
-                title = stringResource(R.string.permission_exact_alarm_title),
-                ok = perms.exactAlarm,
-                onClick = onOpenExactAlarm
-            )
-            PermissionRow(
-                title = stringResource(R.string.permission_post_notifications_title),
-                ok = perms.notifications,
-                onClick = {}
-            )
-            if (!perms.accessibility) {
-                Text(
-                    text = stringResource(R.string.uykucu_accessibility_missing),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            if (!perms.exactAlarm) {
-                Text(
-                    text = stringResource(R.string.uykucu_exact_alarm_missing),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
         }
     }
 }
@@ -424,10 +409,10 @@ private fun PermissionRow(title: String, ok: Boolean, onClick: () -> Unit) {
         Icon(
             imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
             contentDescription = null,
-            tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            tint = if (ok) AtolyeColorTokens.StatusRunning else AtolyeColorTokens.StatusWarning
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = title, modifier = Modifier.weight(1f), fontSize = 14.sp)
+        Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
+        Text(text = title, modifier = Modifier.weight(1f), style = AtolyeTextStyles.BodyMedium())
         if (!ok) {
             TextButton(onClick = onClick) { Text(stringResource(R.string.open_settings)) }
         }
@@ -459,6 +444,7 @@ fun UykucuSettingsScreen(
 ) {
     val context = LocalContext.current
     val pluginId = UykucuKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentUykucu
     val perms = rememberPerms()
 
     val closeApps by settings.observeBoolean(pluginId, UykucuKeys.CLOSE_APPS_ENABLED, true).collectAsState()
@@ -487,78 +473,58 @@ fun UykucuSettingsScreen(
         )
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.uykucu_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
+    AtolyeScaffold(
+        title = stringResource(R.string.uykucu_settings_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
-                Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SettingSwitch(
-                            title = stringResource(R.string.uykucu_stop_media),
-                            desc = stringResource(R.string.uykucu_stop_media_desc),
-                            checked = stopMedia,
-                            onChecked = { settings.putBoolean(pluginId, UykucuKeys.STOP_MEDIA_ENABLED, it) }
-                        )
-                        HorizontalDivider()
-                        SettingSwitch(
-                            title = stringResource(R.string.uykucu_close_apps),
-                            desc = stringResource(R.string.uykucu_close_apps_desc),
-                            checked = closeApps,
-                            onChecked = { settings.putBoolean(pluginId, UykucuKeys.CLOSE_APPS_ENABLED, it) }
-                        )
-                        HorizontalDivider()
-                        SettingSwitch(
-                            title = stringResource(R.string.uykucu_remember_last),
-                            desc = stringResource(R.string.uykucu_remember_last_desc),
-                            checked = rememberLast,
-                            onChecked = { settings.putBoolean(pluginId, UykucuKeys.REMEMBER_LAST_DURATION, it) }
-                        )
-                    }
+                AtolyeSettingsSection(title = stringResource(R.string.uykucu_settings_title)) {
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.uykucu_stop_media),
+                        description = stringResource(R.string.uykucu_stop_media_desc),
+                        checked = stopMedia,
+                        onCheckedChange = { settings.putBoolean(pluginId, UykucuKeys.STOP_MEDIA_ENABLED, it) },
+                        accent = accent
+                    )
+                    HorizontalDivider()
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.uykucu_close_apps),
+                        description = stringResource(R.string.uykucu_close_apps_desc),
+                        checked = closeApps,
+                        onCheckedChange = { settings.putBoolean(pluginId, UykucuKeys.CLOSE_APPS_ENABLED, it) },
+                        accent = accent
+                    )
+                    HorizontalDivider()
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.uykucu_remember_last),
+                        description = stringResource(R.string.uykucu_remember_last_desc),
+                        checked = rememberLast,
+                        onCheckedChange = { settings.putBoolean(pluginId, UykucuKeys.REMEMBER_LAST_DURATION, it) },
+                        accent = accent
+                    )
                 }
             }
-            item {
-                Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.uykucu_permissions_title), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                        HorizontalDivider()
-                        PermissionRow(stringResource(R.string.permission_accessibility_title), perms.accessibility) { showAccessibilityDialog = true }
-                        PermissionRow(stringResource(R.string.permission_exact_alarm_title), perms.exactAlarm) { showExactAlarmDialog = true }
-                    }
-                }
-            }
-            item { ReliableWorkCard() }
-        }
-    }
-}
 
-@Composable
-private fun ReliableWorkCard() {
-    val context = LocalContext.current
-    var ignoring by remember { mutableStateOf(isIgnoringBatteryOpt(context)) }
-    OnResume { ignoring = isIgnoringBatteryOpt(context) }
-    Card(shape = AtolyeShapes.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.reliable_section), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-            Text(
-                "${stringResource(R.string.battery_opt_status)}: " + if (ignoring) stringResource(R.string.battery_opt_granted) else stringResource(R.string.battery_opt_not_granted),
-                fontSize = 13.sp,
-                color = if (ignoring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
-            OutlinedButton(onClick = { openBatteryOptSettings(context) }, shape = AtolyeShapes.ButtonShape) { Text(stringResource(R.string.open_battery_settings)) }
-            OutlinedButton(onClick = { openAppLaunchOrInfo(context) }, shape = AtolyeShapes.ButtonShape) { Text(stringResource(R.string.open_app_launch)) }
+            item {
+                AtolyeSettingsSection(title = stringResource(R.string.uykucu_permissions_title)) {
+                    PermissionRow(stringResource(R.string.permission_accessibility_title), perms.accessibility) { showAccessibilityDialog = true }
+                    HorizontalDivider()
+                    PermissionRow(stringResource(R.string.permission_exact_alarm_title), perms.exactAlarm) { showExactAlarmDialog = true }
+                }
+            }
+
+            item { AtolyeReliableWorkCard(
+                isIgnoring = isIgnoringBatteryOpt(context),
+                onOpenBatterySettings = { openBatteryOptSettings(context) },
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+            )}
         }
     }
 }
@@ -593,16 +559,9 @@ private fun openAppLaunchOrInfo(context: Context) {
     }
 }
 
-@Composable
-private fun SettingSwitch(title: String, desc: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            Text(desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onChecked)
-    }
+/** Ana Activity'den ayarları açmak için. */
+fun openUykucuSettings(context: Context) {
+    context.startActivity(Intent(context, UykucuSettingsActivity::class.java))
 }
 
 // Extension to observe Long as StateFlow-like convenience using polling-free approach not available;
@@ -610,7 +569,7 @@ private fun SettingSwitch(title: String, desc: String, checked: Boolean, onCheck
 @Composable
 private fun PluginSettingsManager.observeLongFlow(pluginId: String, key: String, default: Long): kotlinx.coroutines.flow.StateFlow<Long> {
     // Fallback: create a MutableStateFlow updated on resume ticks by reading directly is complex here.
-    // Instead, use a simple holder refreshed in UI; but easier: wrap with remember+LaunchedEffect.
+    // Instead, use a simple holder refreshed on resume; but easier: wrap with remember+LaunchedEffect.
     // However to keep API simple we emulate: not used as true flow elsewhere except collectAsState.
     // We'll provide a tiny wrapper.
     return remember(pluginId, key) {

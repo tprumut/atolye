@@ -10,7 +10,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,6 +82,19 @@ import com.atolye.design.AtolyeShapes
 import com.atolye.design.AtolyeTheme
 import com.atolye.design.AtolyeThemeStore
 import com.toolbox.plugin.PluginSettingsManager
+import com.atolye.design.AtolyeScaffold
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeSettingsSection
+import com.atolye.design.AtolyeSwitchRow
+import com.atolye.design.AtolyeOptionRow
+import com.atolye.design.AtolyeButton
+import com.atolye.design.AtolyeButtonVariant
+import com.atolye.design.AtolyeFilterChip
+import com.atolye.design.AtolyeInfoCard
+import com.atolye.design.AtolyeReliableWorkCard
+import com.atolye.design.AtolyeOnResume
 
 /** Keep Awake ayar anahtarları ve mod sabitleri. */
 object KeepAwakeKeys {
@@ -130,6 +141,7 @@ fun KeepAwakeScreen(
 ) {
     val context = LocalContext.current
     val pluginId = KeepAwakeKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentKeepAwake
 
     val isRunning by settings
         .observeBoolean(pluginId, KeepAwakeKeys.SERVICE_RUNNING, false)
@@ -153,44 +165,25 @@ fun KeepAwakeScreen(
 
     RequestNotificationPermission()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.plugin_keepawake_name),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = stringResource(R.string.plugin_keepawake_short),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                ),
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.keepawake_settings_title)
-                        )
-                    }
-                }
-            )
-        }
+    AtolyeScaffold(
+        title = stringResource(R.string.plugin_keepawake_name),
+        subtitle = stringResource(R.string.plugin_keepawake_short),
+        actions = {
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.keepawake_settings_title)
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
                 KeepAwakeControlCard(
@@ -295,6 +288,7 @@ fun KeepAwakeSettingsScreen(
 ) {
     val context = LocalContext.current
     val pluginId = KeepAwakeKeys.PLUGIN_ID
+    val accent = AtolyeColorTokens.PluginAccentKeepAwake
 
     val mode by settings.observeInt(pluginId, KeepAwakeKeys.MODE, KeepAwakeKeys.MODE_MANUAL)
         .collectAsState()
@@ -316,32 +310,18 @@ fun KeepAwakeSettingsScreen(
         runCatching { loadLaunchableApps(context) }.getOrDefault(emptyList())
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.keepawake_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
-        }
+    AtolyeScaffold(
+        title = stringResource(R.string.keepawake_settings_title),
+        showBackButton = true,
+        onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AtolyeSpacing.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
             item {
                 KeepAwakeModeSection(
@@ -392,35 +372,28 @@ fun KeepAwakeSettingsScreen(
 
             if (mode == KeepAwakeKeys.MODE_APP_BASED) {
                 item {
-                    Card(
+                    com.atolye.design.AtolyeCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = AtolyeShapes.CardShape,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
+                        variant = com.atolye.design.AtolyeCardVariant.Secondary
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+                            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
                         ) {
                             Text(
                                 text = stringResource(R.string.keepawake_app_list),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
+                                style = AtolyeTextStyles.SectionHeader()
                             )
                             Text(
                                 text = stringResource(R.string.keepawake_app_list_desc),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = AtolyeTextStyles.Caption()
                             )
                             HorizontalDivider()
 
                             if (!permissions.hasUsageStats) {
                                 Text(
                                     text = stringResource(R.string.usage_stats_permission_needed),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.error
+                                    style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning)
                                 )
                             }
 
@@ -453,7 +426,11 @@ fun KeepAwakeSettingsScreen(
                 }
             }
 
-            item { ReliableWorkCard() }
+            item { AtolyeReliableWorkCard(
+                isIgnoring = isIgnoringBatteryOpt(context),
+                onOpenBatterySettings = { openBatteryOptSettings(context) },
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+            )}
 
             item { KeepAwakeInfoCard() }
         }
@@ -467,20 +444,15 @@ fun KeepAwakeControlCard(
     hasOverlayPermission: Boolean,
     onToggle: () -> Unit
 ) {
-    Card(
+    val accent = AtolyeColorTokens.PluginAccentKeepAwake
+
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isRunning) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            }
-        )
+        variant = com.atolye.design.AtolyeCardVariant.Highlight
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -492,11 +464,7 @@ fun KeepAwakeControlCard(
                         id = if (isRunning) R.drawable.ic_screen_on else R.drawable.ic_screen_off
                     ),
                     contentDescription = null,
-                    tint = if (isRunning) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    tint = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(56.dp)
                 )
             }
@@ -507,34 +475,20 @@ fun KeepAwakeControlCard(
                 } else {
                     stringResource(R.string.screen_normal)
                 },
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isRunning) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
+                style = AtolyeTextStyles.CardTitle().copy(
+                    color = if (isRunning) accent else MaterialTheme.colorScheme.onSurface
+                )
             )
 
             Text(
                 text = modeDescription(mode),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = AtolyeTextStyles.Caption()
             )
 
-            Button(
+            AtolyeButton(
                 onClick = onToggle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = AtolyeShapes.ButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isRunning) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    }
-                )
+                variant = if (isRunning) AtolyeButtonVariant.Destructive else AtolyeButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = if (isRunning) {
@@ -542,16 +496,14 @@ fun KeepAwakeControlCard(
                     } else {
                         stringResource(R.string.keep_awake_now)
                     },
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
+                    style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium)
                 )
             }
 
             if (!hasOverlayPermission) {
                 Text(
                     text = stringResource(R.string.overlay_permission_required),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
+                    style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning)
                 )
             }
         }
@@ -566,7 +518,9 @@ fun KeepAwakeModeSection(
     onModeChange: (Int) -> Unit,
     onTimerChange: (Int) -> Unit
 ) {
-    SettingsSection(title = stringResource(R.string.keepawake_mode)) {
+    val accent = AtolyeColorTokens.PluginAccentKeepAwake
+
+    AtolyeSettingsSection(title = stringResource(R.string.keepawake_mode)) {
         ModeOptionRow(
             title = stringResource(R.string.keepawake_mode_manual),
             description = stringResource(R.string.keepawake_mode_manual_desc),
@@ -585,21 +539,14 @@ fun KeepAwakeModeSection(
         if (mode == KeepAwakeKeys.MODE_TIMER) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
             ) {
                 listOf(15, 30, 60, 120).forEach { minutes ->
-                    FilterChip(
+                    AtolyeFilterChip(
                         selected = timerDuration == minutes,
                         onClick = { onTimerChange(minutes) },
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    R.string.keepawake_minutes_format,
-                                    minutes
-                                ),
-                                fontSize = 11.sp
-                            )
-                        }
+                        label = stringResource(R.string.keepawake_minutes_format, minutes),
+                        accent = accent
                     )
                 }
             }
@@ -641,7 +588,7 @@ private fun ModeOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = AtolyeSpacing.InsetXs),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -651,14 +598,10 @@ private fun ModeOptionRow(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, fontSize = 15.sp)
-                Text(
-                    text = description,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = title, style = AtolyeTextStyles.BodyMedium())
+                Text(text = description, style = AtolyeTextStyles.Caption())
             }
             if (selected) {
                 Icon(
@@ -672,8 +615,7 @@ private fun ModeOptionRow(
         warning?.let {
             Text(
                 text = it,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.error,
+                style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning),
                 modifier = Modifier.padding(start = 32.dp)
             )
         }
@@ -687,32 +629,26 @@ private fun AppSelectionSummaryCard(
     onOpenSettings: () -> Unit,
     onRequestUsage: () -> Unit
 ) {
-    Card(
+    com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        variant = com.atolye.design.AtolyeCardVariant.Secondary
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(AtolyeSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
             Text(
                 text = stringResource(R.string.keepawake_app_list),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
+                style = AtolyeTextStyles.SectionHeader()
             )
             Text(
                 text = stringResource(R.string.keepawake_selected_apps_count, selectedCount),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = AtolyeTextStyles.Caption()
             )
             if (!hasUsageStats) {
                 Text(
                     text = stringResource(R.string.usage_stats_permission_needed),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error
+                    style = AtolyeTextStyles.Caption().copy(color = AtolyeColorTokens.StatusWarning)
                 )
             }
             TextButton(
@@ -737,27 +673,22 @@ private fun KeepAwakeSettingsCard(
     quickSettings: Boolean,
     onQuickSettingsChange: (Boolean) -> Unit
 ) {
-    SettingsSection(title = stringResource(R.string.settings)) {
-        SettingRow(
+    val accent = AtolyeColorTokens.PluginAccentKeepAwake
+
+    AtolyeSettingsSection(title = stringResource(R.string.settings)) {
+        AtolyeSwitchRow(
             title = stringResource(R.string.keepawake_show_notification),
             description = stringResource(R.string.keepawake_show_notification_desc),
-            trailing = {
-                Switch(
-                    checked = showNotification,
-                    onCheckedChange = onShowNotificationChange
-                )
-            }
+            checked = showNotification,
+            onCheckedChange = onShowNotificationChange,
+            accent = accent
         )
-        HorizontalDivider()
-        SettingRow(
+        AtolyeSwitchRow(
             title = stringResource(R.string.keepawake_quick_settings),
             description = stringResource(R.string.keepawake_quick_settings_desc),
-            trailing = {
-                Switch(
-                    checked = quickSettings,
-                    onCheckedChange = onQuickSettingsChange
-                )
-            }
+            checked = quickSettings,
+            onCheckedChange = onQuickSettingsChange,
+            accent = accent
         )
     }
 }
@@ -768,7 +699,7 @@ private fun KeepAwakePermissionsCard(
     onRequestOverlay: () -> Unit,
     onRequestUsage: () -> Unit
 ) {
-    SettingsSection(title = stringResource(R.string.keepawake_permissions_title)) {
+    AtolyeSettingsSection(title = stringResource(R.string.keepawake_permissions_title)) {
         PermissionRow(
             title = stringResource(R.string.overlay_permission_required),
             description = stringResource(R.string.permission_system_alert_window_desc),
@@ -799,21 +730,13 @@ private fun PermissionRow(
         Icon(
             imageVector = if (granted) Icons.Default.CheckCircle else Icons.Default.Warning,
             contentDescription = null,
-            tint = if (granted) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.error
-            },
+            tint = if (granted) AtolyeColorTokens.StatusRunning else AtolyeColorTokens.StatusWarning,
             modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, fontSize = 14.sp)
-            Text(
-                text = description,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(text = title, style = AtolyeTextStyles.BodyMedium())
+            Text(text = description, style = AtolyeTextStyles.Caption())
         }
         if (!granted) {
             TextButton(onClick = onRequest) {
@@ -824,47 +747,13 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun ReliableWorkCard() {
-    val context = LocalContext.current
-    var ignoring by remember { mutableStateOf(isIgnoringBatteryOpt(context)) }
-    OnResume { ignoring = isIgnoringBatteryOpt(context) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.reliable_section),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "${stringResource(R.string.battery_opt_status)}: " +
-                    if (ignoring) stringResource(R.string.battery_opt_granted) else stringResource(R.string.battery_opt_not_granted),
-                fontSize = 13.sp,
-                color = if (ignoring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
-            OutlinedButton(
-                onClick = { openBatteryOptSettings(context) },
-                shape = AtolyeShapes.ButtonShape
-            ) {
-                Text(stringResource(R.string.open_battery_settings))
-            }
-            OutlinedButton(
-                onClick = { openAppLaunchOrInfo(context) },
-                shape = AtolyeShapes.ButtonShape
-            ) {
-                Text(stringResource(R.string.open_app_launch))
-            }
-        }
-    }
+private fun KeepAwakeInfoCard() {
+    AtolyeInfoCard(
+        title = stringResource(R.string.about_this_plugin),
+        text = stringResource(R.string.keepawake_info_text),
+        icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+        iconTint = MaterialTheme.colorScheme.primary
+    )
 }
 
 private fun isIgnoringBatteryOpt(context: Context): Boolean {
@@ -898,96 +787,6 @@ private fun openAppLaunchOrInfo(context: Context) {
 }
 
 @Composable
-private fun KeepAwakeInfoCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AtolyeShapes.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.about_this_plugin),
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Text(
-                text = stringResource(R.string.keepawake_info_text),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            HorizontalDivider()
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    description: String,
-    trailing: @Composable () -> Unit = {},
-    enabled: Boolean = true
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, fontSize = 15.sp)
-            Text(
-                text = description,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        trailing()
-    }
-}
-
-@Composable
 private fun AppSelectionRow(
     app: LaunchableApp,
     isSelected: Boolean,
@@ -1012,13 +811,12 @@ private fun AppSelectionRow(
                 modifier = Modifier.size(22.dp)
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = app.label, fontSize = 14.sp)
+            Text(text = app.label, style = AtolyeTextStyles.BodyMedium())
             Text(
                 text = app.packageName,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = AtolyeTextStyles.Caption().copy(fontSize = 10.sp)
             )
         }
         Checkbox(
@@ -1048,7 +846,7 @@ private fun rememberKeepAwakePermissions(): KeepAwakePermissionState {
         )
     }
 
-    OnResume {
+    AtolyeOnResume {
         state = KeepAwakePermissionState(
             hasOverlay = KeepAwakePermissions.canDrawOverlays(context),
             hasUsageStats = KeepAwakePermissions.hasUsageStats(context)
@@ -1056,20 +854,6 @@ private fun rememberKeepAwakePermissions(): KeepAwakePermissionState {
     }
 
     return state
-}
-
-@Composable
-private fun OnResume(action: () -> Unit) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val currentAction by rememberUpdatedState(action)
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) currentAction()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 }
 
 /** Android 13+ için bildirim izni ister. */
