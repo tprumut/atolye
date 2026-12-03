@@ -62,42 +62,18 @@ fun AtolyeCard(
 
     // Varyant bazlı renkler
     val (containerColor, borderColor, showAccentStripe, shadowElevation) = when (variant) {
-        AtolyeCardVariant.Primary -> (
-            colors.surfaceContainer,
-            colors.outlineVariant,
-            true,
-            0.dp
-        )
-        AtolyeCardVariant.Secondary -> (
-            colors.surfaceContainerLow,
-            colors.outlineVariant,
-            false,
-            0.dp
-        )
-        AtolyeCardVariant.Highlight -> (
-            colors.primaryContainer,
-            colors.primary.copy(alpha = 0.3f),
-            true,
-            0.dp
-        )
-        AtolyeCardVariant.Elevated -> (
-            colors.surface,
-            colors.outlineVariant,
-            false,
-            elevation.coerceAtLeast(4.dp)
-        )
-        AtolyeCardVariant.Outlined -> (
-            colors.surface,
-            colors.outline,
-            false,
-            0.dp
-        )
-        AtolyeCardVariant.Content -> (
-            colors.surfaceContainer,
-            colors.outlineVariant,
-            false,
-            0.dp
-        )
+        AtolyeCardVariant.Primary ->
+            colors.surfaceContainer to colors.outlineVariant to true to 0.dp
+        AtolyeCardVariant.Secondary ->
+            colors.surfaceContainerLow to colors.outlineVariant to false to 0.dp
+        AtolyeCardVariant.Highlight ->
+            colors.primaryContainer to colors.primary.copy(alpha = 0.3f) to true to 0.dp
+        AtolyeCardVariant.Elevated ->
+            colors.surface to colors.outlineVariant to false to elevation.coerceAtLeast(4.dp)
+        AtolyeCardVariant.Outlined ->
+            colors.surface to colors.outline to false to 0.dp
+        AtolyeCardVariant.Content ->
+            colors.surfaceContainer to colors.outlineVariant to false to 0.dp
     }
 
     // Accent şeridi animasyonu
