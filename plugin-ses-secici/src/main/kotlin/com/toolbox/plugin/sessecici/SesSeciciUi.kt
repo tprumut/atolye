@@ -92,24 +92,6 @@ fun SesSeciciTheme(content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-private fun OnResume(action: () -> Unit) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val current by rememberUpdatedState(action)
-    DisposableEffect(lifecycleOwner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) current() }
-        lifecycleOwner.lifecycle.addObserver(obs)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
-    }
-}
-
-@Composable
-private fun RequestNotifPermissionIfNeeded() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
@@ -133,7 +115,7 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
     }
 
     LaunchedEffect(refreshTick) { refresh() }
-    OnResume { refresh(); SesSeciciDeviceService.start(context) }
+    AtolyeOnResume { refresh(); SesSeciciDeviceService.start(context) }
     LaunchedEffect(Unit) {
         while (true) { delay(2000); refresh() }
     }
@@ -165,34 +147,32 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
             }
 
             if (devices.isEmpty()) {
-                item { AtolyeInfoCard(text = stringResource(R.string.no_devices)) }
+                item { AtolyeInfoCard(text = stringResource(R.string.no_devices), title = "Bilgi") }
             } else {
                 items(devices, key = { it.key }) { d ->
-                    item {
-                        SesSeciciDeviceCard(
-                            device = d,
-                            currentVolume = currentVolume,
-                            onVolumeChange = { v ->
-                                currentVolume = v
-                                SesSeciciAudio.setMusicVolume(context, v)
-                                if (d.remember) SesSeciciAudio.saveDeviceVolume(settings, d.key, v, true)
-                            },
-                            onRememberChange = { rem ->
-                                SesSeciciAudio.saveDeviceVolume(settings, d.key, currentVolume, rem)
-                                refresh()
-                            },
-                            onSelect = {
-                                val (ok, _) = SesSeciciAudio.trySwitchOutput(context, d.info)
-                                message = if (ok) null else unsupportedMsg
-                                refresh()
-                            }
-                        )
-                    }
+                    SesSeciciDeviceCard(
+                        device = d,
+                        currentVolume = currentVolume,
+                        onVolumeChange = { v ->
+                            currentVolume = v
+                            SesSeciciAudio.setMusicVolume(context, v)
+                            if (d.remember) SesSeciciAudio.saveDeviceVolume(settings, d.key, v, true)
+                        },
+                        onRememberChange = { rem ->
+                            SesSeciciAudio.saveDeviceVolume(settings, d.key, currentVolume, rem)
+                            refresh()
+                        },
+                        onSelect = {
+                            val (ok, _) = SesSeciciAudio.trySwitchOutput(context, d.info)
+                            message = if (ok) null else unsupportedMsg
+                            refresh()
+                        }
+                    )
                 }
             }
 
             item { message?.let { Text(it, style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error)) } }
-            item { AtolyeInfoCard(text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.switch_hint_api31) else stringResource(R.string.switch_hint_legacy)) }
+            item { AtolyeInfoCard(text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.switch_hint_api31) else stringResource(R.string.switch_hint_legacy), title = "İpucu") }
 
             item {
                 Text(
@@ -280,9 +260,16 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
             }
 
             item { AtolyeReliableWorkCard(
+                modifier = Modifier,
                 isIgnoring = isIgnoringBatteryOpt(context),
                 onOpenBatterySettings = { openBatteryOptSettings(context) },
-                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) },
+                sectionTitle = stringResource(R.string.battery_optimization_title),
+                batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+                batteryOptGranted = stringResource(R.string.battery_opt_granted),
+                batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+                openBatterySettingsText = stringResource(R.string.open_battery_settings),
+                openAppLaunchText = stringResource(R.string.open_app_launch)
             )}
         }
     }
@@ -385,12 +372,26 @@ fun SesSeciciSettingsScreen(settings: PluginSettingsManager, onBack: () -> Unit)
             }
 
             item { AtolyeReliableWorkCard(
+                modifier = Modifier,
                 isIgnoring = isIgnoringBatteryOpt(context),
                 onOpenBatterySettings = { openBatteryOptSettings(context) },
-                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) },
+                sectionTitle = stringResource(R.string.battery_optimization_title),
+                batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+                batteryOptGranted = stringResource(R.string.battery_opt_granted),
+                batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+                openBatterySettingsText = stringResource(R.string.open_battery_settings),
+                openAppLaunchText = stringResource(R.string.open_app_launch)
             )}
         }
     }
+}
+
+@Composable
+private fun RequestNotifPermissionIfNeeded() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
 
 private fun isIgnoringBatteryOpt(context: Context): Boolean {

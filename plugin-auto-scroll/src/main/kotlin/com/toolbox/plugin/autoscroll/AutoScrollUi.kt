@@ -35,6 +35,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +80,8 @@ import com.atolye.design.AtolyeButtonVariant
 import com.atolye.design.AtolyeFilterChip
 import com.atolye.design.AtolyeInfoCard
 import com.atolye.design.AtolyeOnResume
+import com.atolye.design.AtolyeChoiceChips
+import com.atolye.design.AtolyeStatusLine
 
 @Composable
 fun AutoScrollTheme(content: @Composable () -> Unit) {
@@ -146,7 +149,7 @@ fun AutoScrollScreen(
         AutoScrollService.publishState(context)
     }
 
-    OnResume { refreshStatus() }
+    AtolyeOnResume { refreshStatus() }
     RequestNotificationPermissionIfNeeded { granted -> notificationGranted = granted }
 
     fun applySetting(change: () -> Unit) {
@@ -197,14 +200,15 @@ fun AutoScrollScreen(
                     },
                     variant = if (running) AtolyeButtonVariant.Destructive else AtolyeButtonVariant.Primary,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
+                    leadingIcon = {
                         Icon(
                             imageVector = when {
                                 !accessibilityOn -> Icons.AutoMirrored.Filled.Accessible
                                 running -> Icons.Default.Stop
                                 else -> Icons.Default.PlayArrow
                             },
-                            contentDescription = null
+                            contentDescription = null,
+                            modifier = size(18.dp)
                         )
                     }
                 ) {
@@ -214,7 +218,7 @@ fun AutoScrollScreen(
                             running -> stringResource(R.string.auto_stop)
                             else -> stringResource(R.string.auto_start)
                         },
-                        style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium)
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
                     )
                 }
             }
@@ -277,7 +281,7 @@ fun AutoScrollScreen(
                     }
                     AtolyeChoiceChips(
                         options = options,
-                        selectedValue = if (mode == AutoScrollKeys.MODE_CONTINUOUS) continuousInterval.toString() else interval.toString(),
+                        selected = if (mode == AutoScrollKeys.MODE_CONTINUOUS) continuousInterval.toString() else interval.toString(),
                         onSelect = { selected ->
                             applySetting {
                                 if (mode == AutoScrollKeys.MODE_CONTINUOUS) {
@@ -309,7 +313,7 @@ fun AutoScrollScreen(
                             AutoScrollKeys.DIRECTION_UP to stringResource(R.string.auto_direction_up),
                             AutoScrollKeys.DIRECTION_DOWN to stringResource(R.string.auto_direction_down),
                         ),
-                        selectedValue = direction,
+                        selected = direction,
                         onSelect = { selected ->
                             applySetting { settings.putString(pluginId, AutoScrollKeys.DIRECTION, selected) }
                         },
@@ -326,7 +330,7 @@ fun AutoScrollScreen(
                             AutoScrollKeys.TARGET_PRIMARY to stringResource(R.string.auto_target_primary),
                             AutoScrollKeys.TARGET_SECONDARY to stringResource(R.string.auto_target_secondary),
                         ),
-                        selectedValue = target,
+                        selected = target,
                         onSelect = { selected ->
                             applySetting { settings.putString(pluginId, AutoScrollKeys.TARGET, selected) }
                         },
@@ -409,7 +413,7 @@ fun AutoScrollSettingsScreen(
                         options = AutoScrollKeys.INTERVAL_OPTIONS.map { seconds ->
                             seconds.toString() to stringResource(R.string.auto_seconds, seconds)
                         },
-                        selectedValue = interval.toString(),
+                        selected = interval.toString(),
                         onSelect = { selected ->
                             applySetting {
                                 settings.putInt(
@@ -431,7 +435,7 @@ fun AutoScrollSettingsScreen(
                         options = AutoScrollKeys.CONTINUOUS_INTERVAL_OPTIONS.map { seconds ->
                             seconds.toString() to stringResource(R.string.auto_seconds, seconds)
                         },
-                        selectedValue = continuousInterval.toString(),
+                        selected = continuousInterval.toString(),
                         onSelect = { selected ->
                             applySetting {
                                 settings.putInt(
@@ -454,7 +458,7 @@ fun AutoScrollSettingsScreen(
                             AutoScrollKeys.DIRECTION_UP to stringResource(R.string.auto_direction_up),
                             AutoScrollKeys.DIRECTION_DOWN to stringResource(R.string.auto_direction_down),
                         ),
-                        selectedValue = direction,
+                        selected = direction,
                         onSelect = { selected ->
                             applySetting { settings.putString(pluginId, AutoScrollKeys.DIRECTION, selected) }
                         },
@@ -471,7 +475,7 @@ fun AutoScrollSettingsScreen(
                             AutoScrollKeys.TARGET_PRIMARY to stringResource(R.string.auto_target_primary),
                             AutoScrollKeys.TARGET_SECONDARY to stringResource(R.string.auto_target_secondary),
                         ),
-                        selectedValue = target,
+                        selected = target,
                         onSelect = { selected ->
                             applySetting { settings.putString(pluginId, AutoScrollKeys.TARGET, selected) }
                         },
@@ -558,9 +562,7 @@ private fun AutoScrollStatusCard(
 private fun AutoScrollInfoCard() {
     AtolyeInfoCard(
         title = stringResource(R.string.auto_info_title),
-        text = stringResource(R.string.auto_info_text),
-        icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
-        iconTint = MaterialTheme.colorScheme.primary
+        text = stringResource(R.string.auto_info_text)
     )
 }
 
@@ -576,9 +578,6 @@ fun RequestNotificationPermissionIfNeeded(onResult: (Boolean) -> Unit) {
         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
-
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.layout.size
 
 /** Ana Activity'den ayarları açmak için. */
 fun openAutoScrollSettings(context: Context) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -348,24 +349,29 @@ fun SpeedMeterSettingsSections(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = size(18.dp))
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
-                Text(stringResource(R.string.reset), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+                Text(stringResource(R.string.reset), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
             }
         }
     }
 
     AtolyeReliableWorkCard(
+        modifier = Modifier,
         isIgnoring = isIgnoringBatteryOpt(context),
         onOpenBatterySettings = { openBatteryOptSettings(context) },
-        onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+        onOpenAppLaunch = { openAppLaunchOrInfo(context) },
+        sectionTitle = stringResource(R.string.battery_optimization_title),
+        batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+        batteryOptGranted = stringResource(R.string.battery_opt_granted),
+        batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+        openBatterySettingsText = stringResource(R.string.open_battery_settings),
+        openAppLaunchText = stringResource(R.string.open_app_launch)
     )
 
     AtolyeInfoCard(
         title = stringResource(R.string.speedmeter_info_title),
-        text = stringResource(R.string.speedmeter_info_text),
-        icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
-        iconTint = MaterialTheme.colorScheme.primary
+        text = stringResource(R.string.speedmeter_info_text)
     )
 }
 
@@ -424,7 +430,7 @@ fun SpeedControlCard(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
                     tint = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = size(16.dp)
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(AtolyeSpacing.InsetXs))
                 Text(
@@ -442,7 +448,7 @@ fun SpeedControlCard(
             ) {
                 Text(
                     text = if (isRunning) stringResource(R.string.stop_service) else stringResource(R.string.service_start),
-                    style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium)
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
                 )
             }
         }

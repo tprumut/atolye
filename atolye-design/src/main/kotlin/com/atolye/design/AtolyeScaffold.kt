@@ -1,25 +1,34 @@
 package com.atolye.design
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +36,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,19 +48,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atolye.design.AtolyeThemeType
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Atölye 2.0 — Birleşik Scaffold Şablonu
  * Tüm ekranlar (ana, ayarlar, eklenti) bu şablonu kullanır.
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AtolyeScaffold(
     title: String,
@@ -64,72 +77,86 @@ fun AtolyeScaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val context = LocalContext.current
-
     Scaffold(
         containerColor = containerColor,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        Text(
-                            text = title,
-                            maxLines = 1,
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        subtitle?.let {
-                            Text(
-                                text = it,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                },
-                navigationIcon = if (showBackButton) {
-                    {
-                        IconButton(
-                            onClick = onBack,
-                            contentDescription = stringResource(com.atolye.host.R.string.back)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
-                actions = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        actions()
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = containerColor,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
-        }
+        topBar = { AtolyeTopAppBar(
+            title = title,
+            subtitle = subtitle,
+            showBackButton = showBackButton,
+            onBack = onBack,
+            actions = actions,
+            containerColor = containerColor
+        ) }
     ) { paddingValues ->
         content(paddingValues)
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AtolyeTopAppBar(
+    title: String,
+    subtitle: String? = null,
+    showBackButton: Boolean = false,
+    onBack: () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    containerColor: Color
+) {
+    TopAppBar(
+        title = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        },
+        navigationIcon = if (showBackButton) {
+            @Composable {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        } else {
+            @Composable { }
+        },
+        actions = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actions()
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = containerColor,
+            titleContentColor = MaterialTheme.colorScheme.onBackground
+        )
+    )
+}
+
 /** Ana ekran özel Scaffold (tema, yenile, ayar butonları ile) */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AtolyeMainScaffold(
     themeType: AtolyeThemeType,
@@ -140,21 +167,17 @@ fun AtolyeMainScaffold(
     hiddenCount: Int,
     showHidden: Boolean,
     onToggleHidden: () -> Unit,
+    title: String,
+    subtitle: String,
+    refreshContentDescription: String,
+    settingsContentDescription: String,
+    themeContentDescription: String,
+    toggleHiddenText: (Boolean) -> String,
+    sectionTitle: String,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     containerColor: Color = MaterialTheme.colorScheme.background,
-    content: @Composable (PaddingValues) -> Unit
+    content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
-    val context = LocalContext.current
-    val themeName = remember(themeType) {
-        when (themeType) {
-            AtolyeThemeType.KAGIT -> context.getString(com.atolye.host.R.string.theme_kagit)
-            AtolyeThemeType.GECE_ATOLYESI -> context.getString(com.atolye.host.R.string.theme_gece)
-            AtolyeThemeType.BAKIR -> context.getString(com.atolye.host.R.string.theme_bakir)
-            AtolyeThemeType.DEVRE_KARTI -> context.getString(com.atolye.host.R.string.theme_devre)
-            AtolyeThemeType.DYNAMIC -> context.getString(com.atolye.host.R.string.theme_dynamic)
-        }
-    }
-
     Scaffold(
         containerColor = containerColor,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -186,12 +209,18 @@ fun AtolyeMainScaffold(
                     onToggleHidden = onToggleHidden,
                     onThemeClick = { onThemeChange(themeType) },
                     onRefreshClick = onRefresh,
-                    onSettingsClick = onSettings
+                    onSettingsClick = onSettings,
+                    title = title,
+                    subtitle = subtitle,
+                    refreshContentDescription = refreshContentDescription,
+                    settingsContentDescription = settingsContentDescription,
+                    themeContentDescription = themeContentDescription,
+                    toggleHiddenText = toggleHiddenText
                 )
 
                 // Bölüm başlığı
                 AtolyeSectionHeader(
-                    title = stringResource(com.atolye.host.R.string.plugins_title),
+                    title = sectionTitle,
                     count = pluginCount
                 )
 
@@ -211,7 +240,13 @@ fun AtolyeMainHeader(
     onToggleHidden: () -> Unit,
     onThemeClick: () -> Unit,
     onRefreshClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    title: String,
+    subtitle: String,
+    refreshContentDescription: String,
+    settingsContentDescription: String,
+    themeContentDescription: String,
+    toggleHiddenText: (Boolean) -> String
 ) {
     Row(
         modifier = Modifier
@@ -233,14 +268,14 @@ fun AtolyeMainHeader(
             AtolyeAppLogo(size = 54.dp)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Atölye",
+                    text = title,
                     fontSize = 44.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     lineHeight = 46.sp
                 )
                 Text(
-                    text = stringResource(com.atolye.host.R.string.app_tagline),
+                    text = subtitle,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -253,31 +288,45 @@ fun AtolyeMainHeader(
             if (hiddenCount > 0) {
                 TextButton(onClick = onToggleHidden) {
                     Text(
-                        if (showHidden) stringResource(com.atolye.host.R.string.hide_hidden)
-                        else stringResource(com.atolye.host.R.string.show_hidden),
+                        toggleHiddenText(showHidden),
                         fontSize = 12.sp
                     )
                 }
             }
             AtolyeIconButton(
                 onClick = onThemeClick,
-                contentDescription = stringResource(com.atolye.host.R.string.change_theme)
+                contentDescription = themeContentDescription
             ) {
                 Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
             AtolyeIconButton(
                 onClick = onRefreshClick,
-                contentDescription = stringResource(com.atolye.host.R.string.refresh)
+                contentDescription = refreshContentDescription
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
             AtolyeIconButton(
                 onClick = onSettingsClick,
-                contentDescription = stringResource(com.atolye.host.R.string.open_settings)
+                contentDescription = settingsContentDescription
             ) {
                 Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
+    }
+}
+
+/** Uygulama logosu */
+@Composable
+fun AtolyeAppLogo(size: androidx.compose.ui.unit.Dp = 54.dp) {
+    Box(
+        modifier = Modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        // Custom logo - can be replaced with ImageVector
+        Text(
+            text = "🛠",
+            fontSize = (size.value * 0.6).sp
+        )
     }
 }
 
@@ -314,35 +363,32 @@ fun AtolyeSectionHeader(
                 )
             }
         }
-        androidx.compose.material3.HorizontalDivider(
+        HorizontalDivider(
             modifier = Modifier.padding(horizontal = AtolyeSpacing.DividerInset),
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         )
-        androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(6.dp))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
 /** Tema seçici dialog */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AtolyeThemeSelectorDialog(
     currentTheme: AtolyeThemeType,
     onThemeChange: (AtolyeThemeType) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    themes: List<Pair<AtolyeThemeType, String>>,
+    selectThemeTitle: String,
+    closeText: String
 ) {
-    val themes = listOf(
-        AtolyeThemeType.KAGIT to stringResource(com.atolye.host.R.string.theme_kagit),
-        AtolyeThemeType.GECE_ATOLYESI to stringResource(com.atolye.host.R.string.theme_gece),
-        AtolyeThemeType.BAKIR to stringResource(com.atolye.host.R.string.theme_bakir),
-        AtolyeThemeType.DEVRE_KARTI to stringResource(com.atolye.host.R.string.theme_devre),
-        AtolyeThemeType.DYNAMIC to stringResource(com.atolye.host.R.string.theme_dynamic)
-    )
-    val scrollState = androidx.compose.foundation.rememberScrollState()
+    val scrollState = rememberScrollState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = stringResource(com.atolye.host.R.string.select_theme), style = MaterialTheme.typography.titleLarge)
+            Text(text = selectThemeTitle, style = MaterialTheme.typography.titleLarge)
         },
         text = {
             Column(
@@ -357,7 +403,7 @@ fun AtolyeThemeSelectorDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) {
+                            .clickable(role = Role.RadioButton) {
                                 onThemeChange(type)
                                 onDismiss()
                             }
@@ -381,31 +427,32 @@ fun AtolyeThemeSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(com.atolye.host.R.string.close))
+                Text(closeText)
             }
         }
     )
 }
 
 /** Hexagonal arka plan deseni */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AtolyeHexBackground(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
 ) {
-    androidx.compose.foundation.Canvas(modifier = modifier) {
+    Canvas(modifier = modifier) {
         val r = 34.dp.toPx()
         val w = r * 1.732f
         val hStep = r * 1.5f
         var row = 0
         var y = -r
-        val width = size.width
-        val height = size.height
+        val width = this.size.width
+        val height = this.size.height
         while (y < height + r) {
             val xOffset = if (row % 2 == 0) 0f else w / 2f
             var x = -w + xOffset
             while (x < width + w) {
-                val path = androidx.compose.ui.graphics.Path()
+                val path = Path()
                 for (i in 0..5) {
                     val a = Math.toRadians((i * 60 - 30).toDouble())
                     val px = x + (r * cos(a)).toFloat()
@@ -413,7 +460,7 @@ fun AtolyeHexBackground(
                     if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
                 }
                 path.close()
-                drawPath(path, color = tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+                drawPath(path, color = tint, style = Stroke(width = 1.dp.toPx()))
                 x += w
             }
             y += hStep

@@ -121,7 +121,7 @@ private fun rememberPerms(): UykucuPerms {
             )
         )
     }
-    OnResume {
+    AtolyeOnResume {
         perms = UykucuPerms(
             accessibility = UykucuPermissions.isAccessibilityEnabled(context),
             exactAlarm = UykucuPermissions.canScheduleExactAlarms(context),
@@ -311,7 +311,7 @@ private fun UykucuDurationPickerCard(
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
-                Text(stringResource(R.string.uykucu_start), style = AtolyeTextStyles.LabelLarge().copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+                Text(stringResource(R.string.uykucu_start), style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
             }
         }
     }
@@ -521,9 +521,16 @@ fun UykucuSettingsScreen(
             }
 
             item { AtolyeReliableWorkCard(
+                modifier = Modifier,
                 isIgnoring = isIgnoringBatteryOpt(context),
                 onOpenBatterySettings = { openBatteryOptSettings(context) },
-                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) },
+                sectionTitle = stringResource(R.string.battery_optimization_title),
+                batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+                batteryOptGranted = stringResource(R.string.battery_opt_granted),
+                batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+                openBatterySettingsText = stringResource(R.string.open_battery_settings),
+                openAppLaunchText = stringResource(R.string.open_app_launch)
             )}
         }
     }

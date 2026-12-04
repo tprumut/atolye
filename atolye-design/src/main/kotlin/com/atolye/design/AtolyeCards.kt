@@ -2,30 +2,48 @@ package com.atolye.design
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.cos
-import kotlin.math.sin
+import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeTextStyles
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeShapes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Atölye 2.0 — Birleşik Kart Sistemi
@@ -47,6 +65,7 @@ enum class AtolyeCardVariant {
     Content,
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AtolyeCard(
     modifier: Modifier = Modifier,
@@ -61,20 +80,22 @@ fun AtolyeCard(
     val effectiveAccent = accent ?: colors.primary
 
     // Varyant bazlı renkler
-    val (containerColor, borderColor, showAccentStripe, shadowElevation) = when (variant) {
+    val cardColors = when (variant) {
         AtolyeCardVariant.Primary ->
-            colors.surfaceContainer to colors.outlineVariant to true to 0.dp
+            Triple(colors.surfaceContainer, colors.outlineVariant, true) to 0.dp
         AtolyeCardVariant.Secondary ->
-            colors.surfaceContainerLow to colors.outlineVariant to false to 0.dp
+            Triple(colors.surfaceContainerLow, colors.outlineVariant, false) to 0.dp
         AtolyeCardVariant.Highlight ->
-            colors.primaryContainer to colors.primary.copy(alpha = 0.3f) to true to 0.dp
+            Triple(colors.primaryContainer, colors.primary.copy(alpha = 0.3f), true) to 0.dp
         AtolyeCardVariant.Elevated ->
-            colors.surface to colors.outlineVariant to false to elevation.coerceAtLeast(4.dp)
+            Triple(colors.surface, colors.outlineVariant, false) to elevation.coerceAtLeast(4.dp)
         AtolyeCardVariant.Outlined ->
-            colors.surface to colors.outline to false to 0.dp
+            Triple(colors.surface, colors.outline, false) to 0.dp
         AtolyeCardVariant.Content ->
-            colors.surfaceContainer to colors.outlineVariant to false to 0.dp
+            Triple(colors.surfaceContainer, colors.outlineVariant, false) to 0.dp
     }
+    val (containerColor, borderColor, showAccentStripe) = cardColors.first
+    val shadowElevation = cardColors.second
 
     // Accent şeridi animasyonu
     val accentColor by animateColorAsState(
@@ -82,16 +103,22 @@ fun AtolyeCard(
         animationSpec = tween(180)
     )
 
+    val clickableModifier = modifier
+        .fillMaxWidth()
+        .let { mod ->
+            if (onClick != null) mod.clickable(onClick = onClick) else mod
+        }
+        .let { mod ->
+            if (onLongClick != null) mod.combinedClickable(
+                onClick = { onClick?.invoke() },
+                onLongClick = { onLongClick?.invoke() }
+            ) else mod
+        }
+
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick ?: {},
-                onLongClick = onLongClick ?: {}
-            ),
+        modifier = clickableModifier,
         shape = AtolyeShapes.CardShape,
         colors = CardDefaults.cardColors(
-            containerColor = containerColor,
             containerColor = containerColor
         ),
         elevation = if (shadowElevation > 0.dp) {
@@ -191,10 +218,10 @@ fun AtolyeSettingsCard(
             text = title,
             style = AtolyeTextStyles.SectionHeader()
         )
-        androidx.compose.material3.HorizontalDivider(
+        HorizontalDivider(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = -AtolyeSpacing.CardPadding, top = AtolyeSpacing.InsetXs),
+                .padding(top = AtolyeSpacing.InsetXs, start = -AtolyeSpacing.CardPadding, end = -AtolyeSpacing.CardPadding),
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
@@ -204,16 +231,15 @@ fun AtolyeSettingsCard(
 
 /** Bilgi kartı (ikon + başlık + metin) */
 @Composable
-fun AtolyeInfoCard(
+internal fun AtolyeInfoCard(
     modifier: Modifier = Modifier,
     title: String,
     text: String,
-    icon: @Composable () -> Unit = {
-        androidx.compose.material.icons.Icons.Default.Info
-    },
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     variant: AtolyeCardVariant = AtolyeCardVariant.Secondary
 ) {
+    val effectiveIcon = icon ?: Icons.Default.Info
     AtolyeCard(
         modifier = modifier,
         variant = variant
@@ -222,13 +248,13 @@ fun AtolyeInfoCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            androidx.compose.material3.Icon(
-                imageVector = icon(),
+            Icon(
+                imageVector = effectiveIcon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = androidx.compose.foundation.layout.size(18.dp)
+                modifier = Modifier.size(18.dp)
             )
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(AtolyeSpacing.IconTextGap))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -246,43 +272,49 @@ fun AtolyeInfoCard(
     }
 }
 
-/** Güvenilir çalışma kartı (Batary optimizasyonu) */
+/** Güvenilir çalışma kartı (Batary optimizasyonu) - string parametreleri alacak şekilde */
 @Composable
 fun AtolyeReliableWorkCard(
     modifier: Modifier = Modifier,
     isIgnoring: Boolean,
     onOpenBatterySettings: () -> Unit,
     onOpenAppLaunch: () -> Unit,
+    sectionTitle: String,
+    batteryStatusPrefix: String,
+    batteryOptGranted: String,
+    batteryOptNotGranted: String,
+    openBatterySettingsText: String,
+    openAppLaunchText: String,
     batteryStatusText: String? = null,
     appLaunchText: String? = null
 ) {
     AtolyeSettingsCard(
         modifier = modifier,
-        title = stringResource(com.atolye.host.R.string.reliable_section)
+        title = sectionTitle
     ) {
-        val statusText = batteryStatusText ?: "${stringResource(com.atolye.host.R.string.battery_opt_status)}: " +
-            if (isIgnoring) stringResource(com.atolye.host.R.string.battery_opt_granted)
-            else stringResource(com.atolye.host.R.string.battery_opt_not_granted)
+        val statusText = batteryStatusText ?: "$batteryStatusPrefix: " +
+            if (isIgnoring) batteryOptGranted
+            else batteryOptNotGranted
 
         Text(
             text = statusText,
-            style = AtolyeTextStyles.BodySmall().copy(
+            style = MaterialTheme.typography.bodySmall.copy(
                 color = if (isIgnoring) AtolyeColorTokens.StatusRunning else AtolyeColorTokens.StatusStopped
             )
         )
-        androidx.compose.material3.OutlinedButton(
+        OutlinedButton(
             onClick = onOpenBatterySettings,
             modifier = Modifier.fillMaxWidth(),
             shape = AtolyeShapes.ButtonShape
         ) {
-            Text(appLaunchText ?: stringResource(com.atolye.host.R.string.open_battery_settings))
+            Text(appLaunchText ?: openBatterySettingsText)
         }
-        androidx.compose.material3.OutlinedButton(
+        OutlinedButton(
             onClick = onOpenAppLaunch,
             modifier = Modifier.fillMaxWidth(),
             shape = AtolyeShapes.ButtonShape
         ) {
-            Text(appLaunchText ?: stringResource(com.atolye.host.R.string.open_app_launch))
+            Text(appLaunchText ?: openAppLaunchText)
         }
     }
 }

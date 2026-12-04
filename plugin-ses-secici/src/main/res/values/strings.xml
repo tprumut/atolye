@@ -1,5 +1,6 @@
 <resources>
     <string name="plugin_sessecici_name">Ses Seçici</string>
+    <string name="plugin_sessecici_short">Ses Seçici</string>
     <string name="plugin_sessecici_desc">Ses çıkış cihazlarını yönetin, cihaz başına ses hatırlayın ve çıkışlar arasında geçiş yapın.</string>
 
     <string name="sessecici_settings_title">Ses Seçici Ayarları</string>
@@ -58,6 +59,7 @@
     <string name="battery_opt_status">Pil optimizasyonu muafiyeti</string>
     <string name="battery_opt_granted">Verildi</string>
     <string name="battery_opt_not_granted">Verilmedi</string>
+    <string name="battery_optimization_title">Kararlı çalışma için izin</string>
     <string name="open_battery_settings">Muafiyet ayarını aç</string>
     <string name="open_app_launch">Uygulama başlatma yönetimi</string>
     <string name="open_app_info">Uygulama bilgisi</string>

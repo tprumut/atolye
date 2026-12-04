@@ -64,8 +64,12 @@ import com.atolye.design.AtolyeColorTokens
 import com.atolye.design.AtolyeSettingsSection
 import com.atolye.design.AtolyeSwitchRow
 import com.atolye.design.AtolyeFilterChip
+import com.atolye.design.AtolyeChoiceChips
 import com.atolye.design.AtolyeInfoCard
 import com.atolye.design.AtolyeOnResume
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 
 @Composable
 fun IzinTheme(content: @Composable () -> Unit) {
@@ -220,26 +224,24 @@ fun IzinScreen(
             }
 
             items(visibleApps, key = { it.packageName }) { app ->
-                item {
-                    IzinAppCard(
-                        app = app,
-                        expanded = app.packageName in expandedPackages,
-                        onToggleExpand = {
-                            expandedPackages = if (app.packageName in expandedPackages) {
-                                expandedPackages - app.packageName
-                            } else {
-                                expandedPackages + app.packageName
-                            }
-                        },
-                    )
-                }
+                IzinAppCard(
+                    app = app,
+                    expanded = app.packageName in expandedPackages,
+                    onToggleExpand = {
+                        expandedPackages = if (app.packageName in expandedPackages) {
+                            expandedPackages - app.packageName
+                        } else {
+                            expandedPackages + app.packageName
+                        }
+                    },
+                )
             }
 
             item {
                 AtolyeInfoCard(
                     title = stringResource(R.string.izin_note_title),
                     text = stringResource(R.string.izin_note),
-                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
                     iconTint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -402,15 +404,13 @@ fun IzinSettingsScreen(
                 AtolyeInfoCard(
                     title = stringResource(R.string.izin_note_title),
                     text = stringResource(R.string.izin_note),
-                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
                     iconTint = MaterialTheme.colorScheme.primary
                 )
             }
         }
     }
 }
-
-import androidx.compose.foundation.layout.size
 
 /** Ana Activity'den ayarları açmak için. */
 fun openIzinSettings(context: Context) {

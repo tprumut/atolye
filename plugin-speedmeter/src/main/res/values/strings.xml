@@ -81,6 +81,7 @@
     <string name="battery_opt_status">Pil optimizasyonu muafiyeti</string>
     <string name="battery_opt_granted">Verildi</string>
     <string name="battery_opt_not_granted">Verilmedi</string>
+    <string name="battery_optimization_title">Kararlı çalışma için izin</string>
     <string name="open_battery_settings">Muafiyet ayarını aç</string>
     <string name="open_app_launch">Uygulama başlatma yönetimi</string>
     <string name="open_app_info">Uygulama bilgisi</string>

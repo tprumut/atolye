@@ -376,21 +376,21 @@ private fun PluginSettingsContent(
                 variant = AtolyeButtonVariant.Primary,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(stringResource(R.string.open_plugin), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+                Text(stringResource(R.string.open_plugin), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
             }
             AtolyeButton(
                 onClick = onPowerToggle,
                 variant = AtolyeButtonVariant.Outlined,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (item.runtime.running) stringResource(R.string.stop_action) else stringResource(R.string.start_action), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+                Text(if (item.runtime.running) stringResource(R.string.stop_action) else stringResource(R.string.start_action), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
             }
             AtolyeButton(
                 onClick = onSettings,
                 variant = AtolyeButtonVariant.Outlined,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(stringResource(R.string.plugin_settings), style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium))
+                Text(stringResource(R.string.plugin_settings), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
             }
         }
 

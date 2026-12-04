@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -427,9 +428,16 @@ fun KeepAwakeSettingsScreen(
             }
 
             item { AtolyeReliableWorkCard(
+                modifier = Modifier,
                 isIgnoring = isIgnoringBatteryOpt(context),
                 onOpenBatterySettings = { openBatteryOptSettings(context) },
-                onOpenAppLaunch = { openAppLaunchOrInfo(context) }
+                onOpenAppLaunch = { openAppLaunchOrInfo(context) },
+                sectionTitle = stringResource(R.string.battery_optimization_title),
+                batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+                batteryOptGranted = stringResource(R.string.battery_opt_granted),
+                batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+                openBatterySettingsText = stringResource(R.string.open_battery_settings),
+                openAppLaunchText = stringResource(R.string.open_app_launch)
             )}
 
             item { KeepAwakeInfoCard() }
@@ -496,7 +504,7 @@ fun KeepAwakeControlCard(
                     } else {
                         stringResource(R.string.keep_awake_now)
                     },
-                    style = AtolyeTextStyles.LabelLarge().copy(fontWeight = FontWeight.Medium)
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
                 )
             }
 
@@ -750,9 +758,7 @@ private fun PermissionRow(
 private fun KeepAwakeInfoCard() {
     AtolyeInfoCard(
         title = stringResource(R.string.about_this_plugin),
-        text = stringResource(R.string.keepawake_info_text),
-        icon = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = size(18.dp)) },
-        iconTint = MaterialTheme.colorScheme.primary
+        text = stringResource(R.string.keepawake_info_text)
     )
 }
 

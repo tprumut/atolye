@@ -61,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.atolye.design.AtolyeAppLogo
 import com.atolye.design.AtolyeCard
 import com.atolye.design.AtolyeCardVariant
 import com.atolye.design.AtolyeFilterChip
@@ -69,7 +68,6 @@ import com.atolye.design.AtolyePluginIcon
 import com.atolye.design.AtolyePowerButton
 import com.atolye.design.AtolyeShapes
 import com.atolye.design.AtolyeStatusChip
-import com.atolye.design.AtolyeSwitch
 import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
 import com.toolbox.contract.PluginCategory
@@ -80,7 +78,6 @@ import com.atolye.design.AtolyeSpacing
 import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
 import com.atolye.design.AtolyeQuickSettingRow
-import com.atolye.design.AtolyeToggleButton
 
 @Composable
 fun PluginCard(

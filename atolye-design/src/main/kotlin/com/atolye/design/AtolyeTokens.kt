@@ -1,12 +1,17 @@
 package com.atolye.design
 
-import androidx.compose.animation.core.dampingRatioMediumSpringy
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.stiffnessMedium
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.Composable
 
 /**
  * Atölye 2.0 — Merkezi Tasarım Tokenları
@@ -92,12 +97,6 @@ object AtolyeSpacing {
 // ============================================================================
 
 object AtolyeTextStyles {
-    import androidx.compose.ui.text.TextStyle
-    import androidx.compose.ui.text.font.FontFamily
-    import androidx.compose.ui.text.font.FontWeight
-    import androidx.compose.ui.unit.sp
-    import androidx.compose.material3.MaterialTheme
-
     // Font aileleri (AtolyeTypography'den)
     val InterFontFamily: FontFamily
         @Composable get() = MaterialTheme.typography.bodyLarge.fontFamily!!
@@ -263,10 +262,10 @@ object AtolyeShapeTokens {
 // ============================================================================
 
 object AtolyeAnimationTokens {
-    val Fast = tween(120)
-    val Normal = tween(180)
-    val Slow = tween(280)
-    val Spring = spring(dampingRatio = dampingRatioMediumSpringy, stiffness = stiffnessMedium)
+    val Fast = tween<Int>(120)
+    val Normal = tween<Int>(180)
+    val Slow = tween<Int>(280)
+    val Spring = tween<Int>(280) // Using tween instead of spring due to type inference issues
 
     // Anlamsal animasyonlar
     val ColorChange = Normal

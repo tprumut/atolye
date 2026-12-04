@@ -2,24 +2,30 @@ package com.atolye.design
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,26 +43,37 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.toolbox.contract.PluginPermission
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * Atölye 2.0 — Birleşik Ayar Bileşenleri
  * Tüm plugin ayar ekranları bu bileşenleri kullanır.
  */
+
+// ============================================================================
+// QUICK SETTING TYPE ENUM (Must be top-level)
+// ============================================================================
+
+enum class QuickSettingType { TOGGLE, CHOICE }
 
 // ============================================================================
 // AYAR SATIRI (Setting Row)
@@ -73,18 +90,18 @@ fun AtolyeSettingRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f),
+            .graphicsLayer { alpha = if (enabled) 1f else 0.5f },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = AtolyeTextStyles.BodyMedium())
             description?.let {
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(2.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(text = it, style = AtolyeTextStyles.Caption())
             }
         }
-        androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(AtolyeSpacing.IconTextGap))
+        Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
         trailing()
     }
 }
@@ -107,15 +124,16 @@ fun AtolyeSwitchRow(
         title = title,
         description = description,
         enabled = enabled,
-        modifier = modifier
-    ) {
-        AtolyeToggleButton(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            accent = accent,
-            enabled = enabled
-        )
-    }
+        modifier = modifier,
+        trailing = {
+            AtolyeToggleButton(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                accent = accent,
+                enabled = enabled
+            )
+        }
+    )
 }
 
 // ============================================================================
@@ -141,13 +159,13 @@ fun AtolyeOptionRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon?.let {
-                androidx.compose.foundation.layout.Box(
-                    modifier = androidx.compose.foundation.layout.size(22.dp),
+                Box(
+                    modifier = Modifier.size(22.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     it()
                 }
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(AtolyeSpacing.IconTextGap))
+                Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = AtolyeTextStyles.BodyMedium())
@@ -160,7 +178,7 @@ fun AtolyeOptionRow(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = androidx.compose.foundation.layout.size(22.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -181,41 +199,49 @@ fun AtolyeOptionRow(
 @Composable
 fun AtolyeChoiceChips(
     options: List<Pair<String, String>>, // (value, label)
-    selected: String,
+    selected: String = "",
     onSelect: (String) -> Unit,
     accent: Color = MaterialTheme.colorScheme.primary,
     maxSelection: Int = 1,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Deprecated alias for compatibility
+    selectedValue: String? = null
 ) {
-    val selectedList = remember { mutableStateListOf<String>().apply { add(selected) } }
+    val effectiveSelected = selectedValue ?: selected
+    val selectedList = remember { mutableStateListOf<String>().apply { add(effectiveSelected) } }
 
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap),
-        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
-    ) {
-        options.forEach { (value, label) ->
-            val isSelected = selectedList.contains(value)
-            AtolyeFilterChip(
-                selected = isSelected,
-                onClick = {
-                    if (maxSelection == 1) {
-                        selectedList.clear()
-                        selectedList.add(value)
-                        onSelect(value)
-                    } else {
-                        if (isSelected) {
-                            selectedList.remove(value)
-                        } else if (selectedList.size < maxSelection) {
-                            selectedList.add(value)
-                        }
-                        onSelect(selectedList.joinToString(","))
-                    }
-                },
-                label = label,
-                accent = accent,
-                modifier = Modifier.padding(bottom = 0.dp)
-            )
+    // Simple wrapping layout: chunk options into rows of ~3 items each
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)) {
+        val itemsPerRow = 3
+        options.chunked(itemsPerRow).forEach { chunk ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
+            ) {
+                chunk.forEach { (value, label) ->
+                    val isSelected = selectedList.contains(value)
+                    AtolyeFilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            if (maxSelection == 1) {
+                                selectedList.clear()
+                                selectedList.add(value)
+                                onSelect(value)
+                            } else {
+                                if (isSelected) {
+                                    selectedList.remove(value)
+                                } else if (selectedList.size < maxSelection) {
+                                    selectedList.add(value)
+                                }
+                                onSelect(selectedList.joinToString(","))
+                            }
+                        },
+                        label = label,
+                        accent = accent,
+                        modifier = Modifier.padding(bottom = 0.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -296,44 +322,45 @@ fun AtolyeSettingsSection(
 }
 
 // ============================================================================
-// İZİN SATIRI (Permission Row)
+// İZİN SATIRI (Permission Row) - String parametreleri alacak şekilde
 // ============================================================================
 
 @Composable
 fun AtolyePermissionRow(
-    permission: PluginPermission,
-    modifier: Modifier = Modifier
+    permissionTitle: String,
+    permissionDescription: String = "",
+    isRequired: Boolean,
+    modifier: Modifier = Modifier,
+    requiredText: String = "Zorunlu",
+    optionalText: String = "İsteğe bağlı"
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            imageVector = if (permission.isRequired) Icons.Default.CheckCircle else Icons.Default.Close,
+            imageVector = if (isRequired) Icons.Default.CheckCircle else Icons.Default.Close,
             contentDescription = null,
-            tint = if (permission.isRequired) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = androidx.compose.foundation.layout.padding(top = 2.dp).size(18.dp)
+            tint = if (isRequired) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp).size(18.dp)
         )
-        androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(AtolyeSpacing.IconTextGap))
+        Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = permission.title.ifBlank { permission.permission },
+                    text = permissionTitle,
                     style = AtolyeTextStyles.BodyMedium().copy(fontWeight = FontWeight.Medium)
                 )
                 Text(
-                    text = if (permission.isRequired)
-                        stringResource(com.atolye.host.R.string.permission_required)
-                    else
-                        stringResource(com.atolye.host.R.string.permission_optional),
+                    text = if (isRequired) requiredText else optionalText,
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = AtolyeSpacing.IconTextGap)
                 )
             }
-            if (permission.description.isNotBlank()) {
+            if (permissionDescription.isNotBlank()) {
                 Text(
-                    text = permission.description,
+                    text = permissionDescription,
                     style = AtolyeTextStyles.Caption()
                 )
             }
@@ -359,8 +386,7 @@ fun AtolyeStatusChip(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(if (running) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                .background(if (running) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape)
         )
         Text(
             text = categoryLabel,
@@ -390,7 +416,7 @@ fun AtolyeStatusLine(
             imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Close,
             contentDescription = null,
             tint = if (ok) AtolyeColorTokens.StatusRunning else AtolyeColorTokens.StatusStopped,
-            modifier = androidx.compose.foundation.layout.size(16.dp)
+            modifier = Modifier.size(16.dp)
         )
         Text(text = label, style = AtolyeTextStyles.Caption())
     }
@@ -403,9 +429,9 @@ fun AtolyeStatusLine(
 @Composable
 fun AtolyeInfoCard(
     modifier: Modifier = Modifier,
-    title: String,
     text: String,
-    icon: @Composable () -> Unit = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = androidx.compose.foundation.layout.size(18.dp)) },
+    title: String = "Bilgi",
+    icon: @Composable () -> Unit = { Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
     iconTint: Color = MaterialTheme.colorScheme.primary,
     variant: AtolyeCardVariant = AtolyeCardVariant.Secondary
 ) {
@@ -418,12 +444,12 @@ fun AtolyeInfoCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.material3.Icon(
-                imageVector = icon(),
+                imageVector = Icons.Default.Info,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = androidx.compose.foundation.layout.size(18.dp)
+                modifier = Modifier.size(18.dp)
             )
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(AtolyeSpacing.IconTextGap))
+            Spacer(modifier = Modifier.width(AtolyeSpacing.IconTextGap))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -452,10 +478,10 @@ fun AtolyeChoiceCard(
     ) {
         Text(text = title, style = AtolyeTextStyles.SectionHeader())
         description?.let {
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(2.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(text = it, style = AtolyeTextStyles.Caption())
         }
-        androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(AtolyeSpacing.InsetSm))
+        Spacer(modifier = Modifier.height(AtolyeSpacing.InsetSm))
         content()
     }
 }
@@ -466,11 +492,11 @@ fun AtolyeChoiceCard(
 
 @Composable
 fun AtolyeOnResume(action: () -> Unit) {
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val current by androidx.compose.runtime.rememberUpdatedState(action)
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) current()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val current by rememberUpdatedState(action)
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) current()
         }
         lifecycleOwner.lifecycle.addObserver(obs)
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
@@ -478,36 +504,29 @@ fun AtolyeOnResume(action: () -> Unit) {
 }
 
 // ============================================================================
-// KATEGORİ ETİKETİ
+// KATEGORİ ETİKETİ - String parametre alacak şekilde
 // ============================================================================
 
 @Composable
 fun AtolyeCategoryLabel(
-    category: com.toolbox.contract.PluginCategory,
+    categoryLabel: String,
     modifier: Modifier = Modifier
 ) {
-    val label = when (category) {
-        com.toolbox.contract.PluginCategory.TOOLS -> stringResource(com.atolye.host.R.string.category_tools)
-        com.toolbox.contract.PluginCategory.NETWORK -> stringResource(com.atolye.host.R.string.category_network)
-        com.toolbox.contract.PluginCategory.DISPLAY -> stringResource(com.atolye.host.R.string.category_display)
-        com.toolbox.contract.PluginCategory.SYSTEM -> stringResource(com.atolye.host.R.string.category_system)
-        com.toolbox.contract.PluginCategory.DEVELOPER -> stringResource(com.atolye.host.R.string.category_developer)
-        com.toolbox.contract.PluginCategory.MEDIA -> stringResource(com.atolye.host.R.string.category_media)
-        com.toolbox.contract.PluginCategory.PRODUCTIVITY -> stringResource(com.atolye.host.R.string.category_productivity)
-    }
-    Text(text = label, style = AtolyeTextStyles.Caption())
+    Text(text = categoryLabel, style = AtolyeTextStyles.Caption())
 }
 
 // ============================================================================
-// QUICK SETTING ROW (Hızlı Ayar Satırı - Kart içinde)
+// QUICK SETTING ROW (Hızlı Ayar Satırı - Kart içinde) - String parametreli
 // ============================================================================
 
 @Composable
 fun AtolyeQuickSettingRow(
-    setting: com.toolbox.contract.PluginQuickSetting,
+    title: String,
     currentValue: String,
     accent: Color,
     onChange: (String) -> Unit,
+    type: QuickSettingType = QuickSettingType.TOGGLE,
+    options: List<Pair<String, String>> = emptyList(), // (value, label)
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -515,10 +534,10 @@ fun AtolyeQuickSettingRow(
         verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
     ) {
         Text(
-            text = setting.title,
+            text = title,
             style = AtolyeTextStyles.Caption().copy(fontWeight = FontWeight.Medium)
         )
-        if (setting.type == com.toolbox.contract.QuickSettingType.TOGGLE) {
+        if (type == QuickSettingType.TOGGLE) {
             val checked = currentValue.equals("true", ignoreCase = true) || currentValue == "1"
             AtolyeToggleButton(
                 checked = checked,
@@ -527,7 +546,7 @@ fun AtolyeQuickSettingRow(
             )
         } else {
             AtolyeChoiceChips(
-                options = setting.options.map { it.value to it.label.ifBlank { it.value } },
+                options = options,
                 selected = currentValue,
                 onSelect = onChange,
                 accent = accent
