@@ -200,8 +200,7 @@ fun AtolyeMainScaffold(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .verticalScroll(rememberScrollState()),
+                    .statusBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 // Header Section
