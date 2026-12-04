@@ -221,7 +221,7 @@ fun AtolyeSettingsCard(
         HorizontalDivider(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = AtolyeSpacing.InsetXs, start = -AtolyeSpacing.CardPadding, end = -AtolyeSpacing.CardPadding),
+                .padding(top = AtolyeSpacing.InsetXs),
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
