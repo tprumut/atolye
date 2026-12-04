@@ -8,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +23,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -64,7 +58,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.atolye.design.AtolyeAppLogo
 import com.atolye.design.AtolyeMainHeader
 import com.atolye.design.AtolyeMainScaffold
-import com.atolye.design.AtolyeSectionHeader
 import com.atolye.design.AtolyeThemeType
 import com.atolye.host.AtolyeApplication
 import com.atolye.host.R
@@ -72,12 +65,9 @@ import com.atolye.host.ui.components.EmptyPluginsState
 import com.atolye.host.ui.components.LoadingGrid
 import com.atolye.host.ui.components.PluginGrid
 import com.atolye.host.ui.components.categoryLabel
-import com.toolbox.contract.PluginPermission
+import com.atolye.host.ui.components.resolveQuickValue
 import com.atolye.design.AtolyeSpacing
 import com.atolye.design.AtolyeTextStyles
-import com.atolye.design.AtolyeButton
-import com.atolye.design.AtolyeButtonVariant
-import com.atolye.design.AtolyeIconButton
 import com.atolye.design.AtolyeColorTokens
 
 @Composable
@@ -271,24 +261,18 @@ fun EditCardDialog(item: PluginUiItem, onDismiss: () -> Unit, onSave: (List<Stri
 /**
  * Ana ekran sağ üstündeki ayarlar düğmesinden açılan ORTAK ayar ekranı.
  *
- * Kart tıklaması artık doğrudan eklentinin kendi ekranına gider; bu ekran
- * tüm eklentiler için tek bir yapıdır. Üstteki seçiciden istenen eklenti
- * seçilir, altında o eklentinin ortak bilgi/ayar bölümü gösterilir.
+ * Her eklenti kendi bloğunda gösterilir; blok içinde eklentinin tüm hızlı
+ * ayarları doğrudan düzenlenebilir. "Eklentiyi aç / Başlat / Eklenti ayarları"
+ * düğmeleri yerine ayarların kendisi listelenir.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PluginSettingsScreen(
     items: List<PluginUiItem>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
     onBack: () -> Unit,
-    onLaunch: (PluginUiItem) -> Unit,
-    onSettings: (PluginUiItem) -> Unit,
     onPowerToggle: (PluginUiItem) -> Unit,
+    onQuickSettingChange: (PluginUiItem, String, String) -> Unit,
 ) {
-    val selectedItem = items.firstOrNull { it.plugin.metadata.pluginId == selectedId }
-        ?: items.firstOrNull()
-
     com.atolye.design.AtolyeScaffold(
         title = stringResource(R.string.settings_screen_title),
         showBackButton = true,
@@ -303,143 +287,100 @@ fun PluginSettingsScreen(
                 .padding(AtolyeSpacing.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
         ) {
-            Text(
-                text = stringResource(R.string.settings_select_plugin),
-                style = AtolyeTextStyles.CaptionBold()
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap),
-                verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
-            ) {
-                items.forEach { item ->
-                    com.atolye.design.AtolyeFilterChip(
-                        selected = item.plugin.metadata.pluginId == selectedItem?.plugin?.metadata?.pluginId,
-                        onClick = { onSelect(item.plugin.metadata.pluginId) },
-                        label = item.plugin.metadata.name,
-                        accent = com.atolye.design.AtolyeColorTokens.pluginAccent(item.plugin.metadata.pluginId)
-                    )
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-
-            if (selectedItem == null) {
+            if (items.isEmpty()) {
                 Text(
                     stringResource(R.string.no_plugins_installed),
                     style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             } else {
-                PluginSettingsContent(
-                    item = selectedItem,
-                    onLaunch = { onLaunch(selectedItem) },
-                    onSettings = { onSettings(selectedItem) },
-                    onPowerToggle = { onPowerToggle(selectedItem) }
+                Text(
+                    text = stringResource(R.string.settings_select_plugin),
+                    style = AtolyeTextStyles.CaptionBold()
                 )
+                items.forEach { item ->
+                    PluginSettingsGroup(
+                        item = item,
+                        onPowerToggle = { onPowerToggle(item) },
+                        onQuickSettingChange = { key, value ->
+                            onQuickSettingChange(item, key, value)
+                        }
+                    )
+                }
             }
         }
     }
 }
 
-/** Tüm eklentiler için paylaşılan ayar/detay içeriği (Scaffold olmadan). */
+/** Tek bir eklentinin tüm ayarlarını gösteren blok (Scaffold olmadan). */
 @Composable
-private fun PluginSettingsContent(
+private fun PluginSettingsGroup(
     item: PluginUiItem,
-    onLaunch: () -> Unit,
-    onSettings: () -> Unit,
     onPowerToggle: () -> Unit,
+    onQuickSettingChange: (String, String) -> Unit,
 ) {
-    val context = LocalContext.current
-    val plugin = item.plugin
-    val metadata = plugin.metadata
+    val metadata = item.plugin.metadata
     val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(metadata.pluginId)
+    val running = item.runtime.running
+    val powerDesc = if (running) {
+        stringResource(R.string.power_on_state, metadata.name)
+    } else {
+        stringResource(R.string.power_off_state, metadata.name)
+    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)) {
-        // Plugin Header
+    com.atolye.design.AtolyeCard(
+        variant = com.atolye.design.AtolyeCardVariant.Primary,
+        accent = accent
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg)
+            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
-            com.atolye.design.AtolyePluginIcon(pluginId = metadata.pluginId, size = 64.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            com.atolye.design.AtolyePluginIcon(
+                pluginId = metadata.pluginId,
+                size = 40.dp,
+                fallbackColor = accent
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(metadata.name, style = AtolyeTextStyles.CardTitle())
-                com.atolye.design.AtolyeCategoryLabel(categoryLabel = categoryLabel(metadata.category))
-                Text(
-                    stringResource(R.string.version_format, metadata.version),
-                    style = AtolyeTextStyles.Caption()
-                )
-                Text(
-                    if (item.runtime.running) stringResource(R.string.plugin_running) else stringResource(R.string.plugin_stopped),
-                    style = AtolyeTextStyles.Caption().copy(
-                        color = if (item.runtime.running) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                com.atolye.design.AtolyeStatusChip(
+                    running = running,
+                    categoryLabel = categoryLabel(metadata.category)
                 )
             }
+            com.atolye.design.AtolyePowerButton(
+                running = running,
+                accent = accent,
+                contentDescription = powerDesc,
+                onClick = onPowerToggle
+            )
         }
 
-        Text(metadata.description, style = AtolyeTextStyles.BodyLarge())
-
-        // Action Buttons
-        Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)) {
-            AtolyeButton(
-                onClick = onLaunch,
-                variant = AtolyeButtonVariant.Primary,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.open_plugin), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
-            }
-            AtolyeButton(
-                onClick = onPowerToggle,
-                variant = AtolyeButtonVariant.Outlined,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (item.runtime.running) stringResource(R.string.stop_action) else stringResource(R.string.start_action), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
-            }
-            AtolyeButton(
-                onClick = onSettings,
-                variant = AtolyeButtonVariant.Outlined,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.plugin_settings), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium))
+        if (metadata.quickSettings.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_no_quick_settings),
+                style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+        } else {
+            metadata.quickSettings.forEach { setting ->
+                com.atolye.design.AtolyeQuickSettingRow(
+                    title = setting.title.ifBlank { setting.key },
+                    currentValue = resolveQuickValue(item, setting),
+                    accent = accent,
+                    onChange = { value -> onQuickSettingChange(setting.key, value) },
+                    type = when (setting.type) {
+                        com.toolbox.contract.QuickSettingType.TOGGLE ->
+                            com.atolye.design.QuickSettingType.TOGGLE
+                        com.toolbox.contract.QuickSettingType.CHOICE ->
+                            com.atolye.design.QuickSettingType.CHOICE
+                    },
+                    options = setting.options.map { it.value to it.label }
+                )
             }
         }
-
-        // Reliable Work Section
-        com.atolye.design.AtolyeReliableWorkCard(
-            isIgnoring = isIgnoringBatteryOpt(context),
-            onOpenBatterySettings = { openBatteryOptSettings(context) },
-            onOpenAppLaunch = { openAppLaunchOrInfo(context, plugin.packageName) },
-            sectionTitle = stringResource(R.string.reliable_section),
-            batteryStatusPrefix = stringResource(R.string.battery_opt_status),
-            batteryOptGranted = stringResource(R.string.battery_opt_granted),
-            batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
-            openBatterySettingsText = stringResource(R.string.open_battery_settings),
-            openAppLaunchText = stringResource(R.string.open_app_launch)
-        )
-
-        // Permissions
-        com.atolye.design.AtolyeSettingsSection(
-            title = stringResource(R.string.required_permissions)
-        ) {
-            if (metadata.requiredPermissions.isEmpty()) {
-                Text(stringResource(R.string.no_permissions), style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-            } else {
-                metadata.requiredPermissions.forEach { permission ->
-                    com.atolye.design.AtolyePermissionRow(
-                        permissionTitle = permission.title.ifBlank { permission.permission },
-                        permissionDescription = permission.description,
-                        isRequired = permission.isRequired,
-                        requiredText = stringResource(R.string.permission_required),
-                        optionalText = stringResource(R.string.permission_optional),
-                        modifier = Modifier.padding(vertical = AtolyeSpacing.InsetXs)
-                    )
-                }
-            }
-        }
-
-        Text(
-            stringResource(R.string.installed_version_format, plugin.installedVersion),
-            style = AtolyeTextStyles.Overline()
-        )
     }
 }
 

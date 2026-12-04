@@ -31,7 +31,8 @@
     <string name="plugin_settings">Eklenti ayarları</string>
     <string name="open_settings">Ayarlar</string>
     <string name="settings_screen_title">Atölye Ayarları</string>
-    <string name="settings_select_plugin">Ayarları görüntülenecek eklenti</string>
+    <string name="settings_select_plugin">Tüm eklenti ayarları</string>
+    <string name="settings_no_quick_settings">Bu eklentide ayarlanabilir hızlı ayar yok.</string>
     <string name="launch_failed">Eklenti açılamadı</string>
     <string name="settings_unavailable">Bu eklentinin ayar ekranı yok</string>
 

@@ -74,10 +74,8 @@ private fun AtolyeApp(
     // Kart tıklaması doğrudan eklentiyi açar. Ayarlar düğmesi ise tüm
     // eklentiler için paylaşılan tek ayar ekranını açar.
     var settingsOpen by remember { mutableStateOf(false) }
-    var settingsPluginId by remember { mutableStateOf<String?>(null) }
 
     val launchFailed = stringResource(R.string.launch_failed)
-    val settingsUnavailable = stringResource(R.string.settings_unavailable)
 
     fun launch(item: PluginUiItem) {
         if (!discovery.launchPlugin(item.plugin, from = context)) {
@@ -97,17 +95,12 @@ private fun AtolyeApp(
         BackHandler { settingsOpen = false }
         PluginSettingsScreen(
             items = items,
-            selectedId = settingsPluginId,
-            onSelect = { settingsPluginId = it },
             onBack = { settingsOpen = false },
-            onLaunch = { item -> launch(item) },
-            onSettings = { item ->
-                if (!discovery.openPluginSettings(item.plugin, from = context)) {
-                    Toast.makeText(context, settingsUnavailable, Toast.LENGTH_SHORT).show()
-                }
-            },
             onPowerToggle = { item ->
                 if (item.runtime.running) viewModel.sendStop(item) else viewModel.sendStart(item)
+            },
+            onQuickSettingChange = { item, key, value ->
+                viewModel.setQuickSetting(item, key, value)
             }
         )
     }
