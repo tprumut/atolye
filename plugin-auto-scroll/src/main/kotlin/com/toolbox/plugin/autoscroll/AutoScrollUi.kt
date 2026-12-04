@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -200,7 +201,12 @@ fun AutoScrollScreen(
                     },
                     variant = if (running) AtolyeButtonVariant.Destructive else AtolyeButtonVariant.Primary,
                     modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = {
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Icon(
                             imageVector = when {
                                 !accessibilityOn -> Icons.AutoMirrored.Filled.Accessible
@@ -208,18 +214,18 @@ fun AutoScrollScreen(
                                 else -> Icons.Default.PlayArrow
                             },
                             contentDescription = null,
-                            modifier = size(18.dp)
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = when {
+                                !accessibilityOn -> stringResource(R.string.auto_open_accessibility)
+                                running -> stringResource(R.string.auto_stop)
+                                else -> stringResource(R.string.auto_start)
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
                         )
                     }
-                ) {
-                    Text(
-                        text = when {
-                            !accessibilityOn -> stringResource(R.string.auto_open_accessibility)
-                            running -> stringResource(R.string.auto_stop)
-                            else -> stringResource(R.string.auto_start)
-                        },
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
-                    )
                 }
             }
 

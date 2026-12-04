@@ -151,6 +151,9 @@ fun MainScreen(
         snackbarHostState.showSnackbar(message = "Tema: $themeName", duration = SnackbarDuration.Short)
     }
 
+    val showHiddenText = stringResource(R.string.show_hidden)
+    val hideHiddenText = stringResource(R.string.hide_hidden)
+
     AtolyeMainScaffold(
         themeType = themeType,
         onThemeChange = onThemeChange,
@@ -160,13 +163,18 @@ fun MainScreen(
         hiddenCount = hiddenCount,
         showHidden = showHidden,
         onToggleHidden = { showHidden = !showHidden },
+        title = stringResource(R.string.app_name),
+        subtitle = stringResource(R.string.plugins_subtitle),
+        refreshContentDescription = stringResource(R.string.refresh),
+        settingsContentDescription = stringResource(R.string.open_settings),
+        themeContentDescription = stringResource(R.string.change_theme),
+        toggleHiddenText = { hidden -> if (hidden) hideHiddenText else showHiddenText },
+        sectionTitle = stringResource(R.string.plugins_title),
         snackbarHostState = snackbarHostState
-    ) { paddingValues ->
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .weight(1f)
         ) {
             when {
                 isLoading && items.isEmpty() -> LoadingGrid(modifier = Modifier.weight(1f))
@@ -339,6 +347,7 @@ private fun PluginSettingsContent(
     onSettings: () -> Unit,
     onPowerToggle: () -> Unit,
 ) {
+    val context = LocalContext.current
     val plugin = item.plugin
     val metadata = plugin.metadata
     val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(metadata.pluginId)
@@ -353,7 +362,7 @@ private fun PluginSettingsContent(
             com.atolye.design.AtolyePluginIcon(pluginId = metadata.pluginId, size = 64.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(metadata.name, style = AtolyeTextStyles.CardTitle())
-                com.atolye.design.AtolyeCategoryLabel(category = metadata.category)
+                com.atolye.design.AtolyeCategoryLabel(categoryLabel = categoryLabel(metadata.category))
                 Text(
                     stringResource(R.string.version_format, metadata.version),
                     style = AtolyeTextStyles.Caption()
@@ -396,9 +405,15 @@ private fun PluginSettingsContent(
 
         // Reliable Work Section
         com.atolye.design.AtolyeReliableWorkCard(
-            isIgnoring = isIgnoringBatteryOpt(LocalContext.current),
-            onOpenBatterySettings = { openBatteryOptSettings(LocalContext.current) },
-            onOpenAppLaunch = { openAppLaunchOrInfo(LocalContext.current, plugin.packageName) }
+            isIgnoring = isIgnoringBatteryOpt(context),
+            onOpenBatterySettings = { openBatteryOptSettings(context) },
+            onOpenAppLaunch = { openAppLaunchOrInfo(context, plugin.packageName) },
+            sectionTitle = stringResource(R.string.reliable_section),
+            batteryStatusPrefix = stringResource(R.string.battery_opt_status),
+            batteryOptGranted = stringResource(R.string.battery_opt_granted),
+            batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
+            openBatterySettingsText = stringResource(R.string.open_battery_settings),
+            openAppLaunchText = stringResource(R.string.open_app_launch)
         )
 
         // Permissions
@@ -409,7 +424,14 @@ private fun PluginSettingsContent(
                 Text(stringResource(R.string.no_permissions), style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             } else {
                 metadata.requiredPermissions.forEach { permission ->
-                    com.atolye.design.AtolyePermissionRow(permission = permission, modifier = Modifier.padding(vertical = AtolyeSpacing.InsetXs))
+                    com.atolye.design.AtolyePermissionRow(
+                        permissionTitle = permission.title.ifBlank { permission.permission },
+                        permissionDescription = permission.description,
+                        isRequired = permission.isRequired,
+                        requiredText = stringResource(R.string.permission_required),
+                        optionalText = stringResource(R.string.permission_optional),
+                        modifier = Modifier.padding(vertical = AtolyeSpacing.InsetXs)
+                    )
                 }
             }
         }

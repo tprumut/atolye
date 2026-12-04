@@ -206,10 +206,15 @@ fun PluginCard(
             Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
                 qs.forEach { setting ->
                     AtolyeQuickSettingRow(
-                        setting = setting,
+                        title = setting.title.ifBlank { setting.key },
                         currentValue = resolveQuickValue(item, setting),
                         accent = accent,
-                        onChange = { v -> onQuickSettingChange(setting.key, v) }
+                        onChange = { v -> onQuickSettingChange(setting.key, v) },
+                        type = when (setting.type) {
+                            QuickSettingType.TOGGLE -> com.atolye.design.QuickSettingType.TOGGLE
+                            QuickSettingType.CHOICE -> com.atolye.design.QuickSettingType.CHOICE
+                        },
+                        options = setting.options.map { it.value to it.label }
                     )
                 }
             }
@@ -258,6 +263,7 @@ fun runtimeSummary(item: PluginUiItem): String? {
     return parts.joinToString(" • ").ifBlank { null }
 }
 
+@Composable
 fun categoryLabel(category: PluginCategory): String = when (category) {
     PluginCategory.TOOLS -> stringResource(com.atolye.host.R.string.category_tools)
     PluginCategory.NETWORK -> stringResource(com.atolye.host.R.string.category_network)
