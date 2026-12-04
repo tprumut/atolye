@@ -18,7 +18,9 @@ captures/
 *.log
 lint_output.txt
 
-# Keystores (do not commit)
+# Keystores
 *.jks
 *.keystore
 keystore.properties
+# Kalıcı uygulama imzası: tüm sürümler aynı anahtarla imzalansın diye repoda tutulur.
+!keystore/atolye-release.jks

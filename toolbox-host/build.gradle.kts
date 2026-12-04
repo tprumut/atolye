@@ -13,15 +13,27 @@ android {
         applicationId = "com.atolye.host"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.1.4"
+        versionCode = 5
+        versionName = "0.1.5"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    // Tüm sürümler (yerel ve GitHub Actions) aynı anahtarla imzalanır.
+    // Böylece yeni APK, eski sürümün üzerine sorunsuz kurulabilir.
+    signingConfigs {
+        create("atolye") {
+            storeFile = rootProject.file("keystore/atolye-release.jks")
+            storePassword = "atolye2026"
+            keyAlias = "atolye"
+            keyPassword = "atolye2026"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("atolye")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -29,6 +41,7 @@ android {
             )
         }
         debug {
+            signingConfig = signingConfigs.getByName("atolye")
             isDebuggable = true
             applicationIdSuffix = ".debug"
         }
