@@ -10,7 +10,12 @@ import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.atolye.host.AtolyeApplication
+import com.atolye.host.R
+import com.atolye.host.store.StoreCatalog
+import com.atolye.host.store.StoreCatalogPlugin
+import com.atolye.host.store.StoreUiItem
 import com.toolbox.contract.InstalledPlugin
+import com.toolbox.contract.PluginCategory
 import com.toolbox.contract.PluginContract
 import com.toolbox.plugin.PluginCommandSender
 import com.toolbox.plugin.PluginSettingsKeys
@@ -38,6 +43,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _storeItems = MutableStateFlow<List<StoreUiItem>>(emptyList())
+    val storeItems: StateFlow<List<StoreUiItem>> = _storeItems.asStateFlow()
+
+    private val _storeLoading = MutableStateFlow(false)
+    val storeLoading: StateFlow<Boolean> = _storeLoading.asStateFlow()
+
+    private val _storeError = MutableStateFlow<String?>(null)
+    val storeError: StateFlow<String?> = _storeError.asStateFlow()
 
     private val runtime = mutableMapOf<String, PluginRuntimeState>()
 
@@ -88,19 +102,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isLoading.value = true
             _error.value = null
             try {
+                val installedIds = atolye.pluginStore.installedIds()
                 val discovered = withContext(Dispatchers.IO) { discovery.discoverPlugins() }
-                val newItems = discovered.map { p ->
-                    val id = p.metadata.pluginId
-                    val hidden = hostPrefs.getBoolean(HostPrefs.hiddenKey(id), false)
-                    val visibleQs = hostPrefs.getString(HostPrefs.qsVisibleKey(id), "")
-                        ?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
-                    PluginUiItem(
-                        plugin = p,
-                        runtime = runtime[id] ?: PluginRuntimeState(),
-                        hidden = hidden,
-                        visibleQuickSettingKeys = visibleQs
-                    )
-                }
+                val newItems = discovered
+                    .filter { it.metadata.pluginId in installedIds }
+                    .map { p ->
+                        val id = p.metadata.pluginId
+                        val hidden = hostPrefs.getBoolean(HostPrefs.hiddenKey(id), false)
+                        val visibleQs = hostPrefs.getString(HostPrefs.qsVisibleKey(id), "")
+                            ?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+                        PluginUiItem(
+                            plugin = p,
+                            runtime = runtime[id] ?: PluginRuntimeState(),
+                            hidden = hidden,
+                            visibleQuickSettingKeys = visibleQs
+                        )
+                    }
                 // Apply saved drag-drop order
                 val orderedItems = applySavedOrder(newItems)
                 _items.value = orderedItems
@@ -155,6 +172,105 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun launchPlugin(item: PluginUiItem): Boolean = discovery.launchPlugin(item.plugin)
     fun openPluginSettings(item: PluginUiItem): Boolean = discovery.openPluginSettings(item.plugin)
+
+    // ------------------------------------------------------------------
+    // Mağaza (GitHub kataloğu) - kur / kaldır / yeniden ekle
+    // ------------------------------------------------------------------
+
+    fun isPluginInstalled(pluginId: String): Boolean = atolye.pluginStore.isInstalled(pluginId)
+
+    /**
+     * GitHub'daki `store/catalog.json` dosyasını indirir ve mağaza listesini
+     * yeniden oluşturur. Ağ yoksa son başarılı katalog önbellekten kullanılır.
+     */
+    fun refreshStore() {
+        viewModelScope.launch {
+            _storeLoading.value = true
+            _storeError.value = null
+            try {
+                val remote = atolye.pluginStore.fetchCatalog()
+                val cached = atolye.pluginStore.cachedCatalog()
+                val catalog = remote ?: cached
+                _storeError.value = when {
+                    remote != null -> null
+                    cached != null -> appContext.getString(R.string.store_offline)
+                    else -> appContext.getString(R.string.store_error)
+                }
+                val local = withContext(Dispatchers.IO) { discovery.discoverPlugins() }
+                _storeItems.value = buildStoreItems(catalog, local)
+            } catch (e: Exception) {
+                _storeError.value = e.message ?: appContext.getString(R.string.store_error)
+            } finally {
+                _storeLoading.value = false
+            }
+        }
+    }
+
+    private fun buildStoreItems(
+        catalog: StoreCatalog?,
+        localPlugins: List<InstalledPlugin>
+    ): List<StoreUiItem> {
+        val installed = atolye.pluginStore.installedIds()
+        val localById = localPlugins.associateBy { it.metadata.pluginId }
+        val entries = catalog?.plugins?.takeIf { it.isNotEmpty() }
+            ?: localPlugins.map {
+                StoreCatalogPlugin(
+                    pluginId = it.metadata.pluginId,
+                    version = it.metadata.version
+                )
+            }
+
+        return entries
+            .distinctBy { it.pluginId }
+            .map { entry ->
+                val local = localById[entry.pluginId]
+                StoreUiItem(
+                    pluginId = entry.pluginId,
+                    name = local?.metadata?.name ?: entry.name.ifBlank { entry.pluginId },
+                    description = local?.metadata?.description ?: entry.description,
+                    category = local?.metadata?.category ?: parseCategory(entry.category),
+                    version = local?.metadata?.version ?: entry.version,
+                    installed = entry.pluginId in installed && local != null,
+                    availableLocally = local != null,
+                    downloadUrl = entry.downloadUrl,
+                )
+            }
+            .sortedWith(
+                compareByDescending<StoreUiItem> { it.installed }
+                    .thenBy { it.name.lowercase() }
+            )
+    }
+
+    private fun parseCategory(raw: String): PluginCategory =
+        runCatching { PluginCategory.valueOf(raw.uppercase()) }
+            .getOrDefault(PluginCategory.TOOLS)
+
+    /** Mağazadan eklenti ekle (etkinleştir + ana ekrana getir). */
+    fun installPlugin(pluginId: String) {
+        atolye.pluginStore.install(pluginId)
+        atolye.pluginSettings.putBoolean(pluginId, PluginSettingsKeys.ENABLED, true)
+        _storeItems.update { list ->
+            list.map {
+                if (it.pluginId == pluginId) it.copy(installed = it.availableLocally) else it
+            }
+        }
+        loadPlugins()
+    }
+
+    /** Mağazadan eklenti kaldır (durdur + ana ekrandan çıkar). */
+    fun uninstallPlugin(pluginId: String) {
+        val item = _items.value.firstOrNull { it.plugin.metadata.pluginId == pluginId }
+        if (item != null && item.runtime.running) sendStop(item)
+        atolye.pluginStore.uninstall(pluginId)
+        atolye.pluginSettings.putBoolean(pluginId, PluginSettingsKeys.ENABLED, false)
+        runtime.remove(pluginId)
+        _items.update { list ->
+            list.filterNot { it.plugin.metadata.pluginId == pluginId }
+        }
+        _storeItems.update { list ->
+            list.map { if (it.pluginId == pluginId) it.copy(installed = false) else it }
+        }
+    }
 
     // Update plugin order (for drag-drop reorder) and persist
     fun updatePluginOrder(fromIndex: Int, toIndex: Int) {

@@ -36,6 +36,25 @@
     <string name="launch_failed">Eklenti açılamadı</string>
     <string name="settings_unavailable">Bu eklentinin ayar ekranı yok</string>
 
+    <!-- Plugin store (GitHub catalog) -->
+    <string name="store_screen_title">Eklenti Mağazası</string>
+    <string name="store_subtitle">GitHub kataloğu</string>
+    <string name="store_intro">Eklentileri GitHub deposundan ekle veya kaldır. Kaldırdığın bir eklentiyi mağazadan istediğin zaman yeniden ekleyebilirsin.</string>
+    <string name="store_source">Kaynak: github.com/tprumut/atolye</string>
+    <string name="store_installed_section">Kurulu eklentiler</string>
+    <string name="store_available_section">Mağazadan eklenebilir</string>
+    <string name="store_install">Ekle</string>
+    <string name="store_uninstall">Kaldır</string>
+    <string name="store_refresh">Mağazayı yenile</string>
+    <string name="store_installed_badge">Kurulu</string>
+    <string name="store_unavailable">Bu Atölye sürümünde bulunmuyor</string>
+    <string name="store_no_description">Açıklama yok.</string>
+    <string name="store_version">Sürüm %1$d</string>
+    <string name="store_empty">Mağazada eklenti bulunamadı.</string>
+    <string name="store_offline">GitHub\'a ulaşılamadı; önbellekteki katalog gösteriliyor.</string>
+    <string name="store_error">Mağaza yüklenemedi. İnternet bağlantısını kontrol edip tekrar dene.</string>
+    <string name="store_uninstall_message">%1$s eklentisi Atölye\'den kaldırılacak. Mağazadan yeniden ekleyebilirsin.</string>
+
     <!-- Card actions / quick settings -->
     <string name="power_on_state">%1$s, açık</string>
     <string name="power_off_state">%1$s, kapalı</string>

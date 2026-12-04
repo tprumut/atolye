@@ -24,9 +24,10 @@ import com.atolye.design.AtolyeThemeType
 import com.atolye.host.ui.MainScreen
 import com.atolye.host.ui.MainViewModel
 import com.atolye.host.ui.PluginSettingsScreen
+import com.atolye.host.ui.PluginStoreScreen
 import com.atolye.host.ui.PluginUiItem
+import com.toolbox.plugin.autoscroll.AutoScrollKeys
 import com.toolbox.plugin.autoscroll.AutoScrollOverlayService
-import com.toolbox.plugin.keepawake.KeepAwakeOverlayService
 
 class MainActivity : ComponentActivity() {
 
@@ -36,11 +37,12 @@ class MainActivity : ComponentActivity() {
 
         val app = application as AtolyeApplication
 
-        // Yeniden kurulum/force-stop sonrası Uyanık servisi ölü kalmasın.
-        // Kayıtlı mod ve süre ile ekranı açık tutma servisi tekrar başlar.
-        KeepAwakeOverlayService.ensureRunning(this)
         // Yüzen tuş yalnızca kaydırma hâlâ çalışıyorsa geri yüklenir.
-        AutoScrollOverlayService.ensureRunning(this)
+        if (app.pluginStore.isInstalled(AutoScrollKeys.PLUGIN_ID)) {
+            AutoScrollOverlayService.ensureRunning(this)
+        }
+        // Uyanık eklentisi (KeepAwake) artık uygulama açılışında otomatik başlamıyor;
+        // kullanıcı karttan başlattığında başlar (diğer eklentilerle tutarlı).
 
         setContent {
             val themeType by app.theme.collectAsState()
@@ -68,12 +70,16 @@ private fun AtolyeApp(
     val context = LocalContext.current
     val viewModel: MainViewModel = viewModel()
     val items by viewModel.items.collectAsState()
+    val storeItems by viewModel.storeItems.collectAsState()
+    val storeLoading by viewModel.storeLoading.collectAsState()
+    val storeError by viewModel.storeError.collectAsState()
     val app = context.applicationContext as AtolyeApplication
     val discovery = app.pluginDiscovery
 
-    // Kart tıklaması doğrudan eklentiyi açar. Ayarlar düğmesi ise tüm
-    // eklentiler için paylaşılan tek ayar ekranını açar.
+    // Kart tıklaması doğrudan eklentiyi açar. Ayarlar düğmesi tüm eklentilerin
+    // ayarlarını, "Eklenti ekle" ise GitHub kataloğundan beslenen mağazayı açar.
     var settingsOpen by remember { mutableStateOf(false) }
+    var storeOpen by remember { mutableStateOf(false) }
 
     val launchFailed = stringResource(R.string.launch_failed)
 
@@ -83,25 +89,43 @@ private fun AtolyeApp(
         }
     }
 
-    if (!settingsOpen) {
-        MainScreen(
-            themeType = themeType,
-            onThemeChange = onThemeChange,
-            onPluginClick = { item -> launch(item) },
-            onSettingsClick = { settingsOpen = true },
-            viewModel = viewModel
-        )
-    } else {
-        BackHandler { settingsOpen = false }
-        PluginSettingsScreen(
-            items = items,
-            onBack = { settingsOpen = false },
-            onPowerToggle = { item ->
-                if (item.runtime.running) viewModel.sendStop(item) else viewModel.sendStart(item)
-            },
-            onQuickSettingChange = { item, key, value ->
-                viewModel.setQuickSetting(item, key, value)
-            }
-        )
+    when {
+        storeOpen -> {
+            BackHandler { storeOpen = false }
+            PluginStoreScreen(
+                items = storeItems,
+                isLoading = storeLoading,
+                error = storeError,
+                onBack = { storeOpen = false },
+                onRefresh = { viewModel.refreshStore() },
+                onInstall = { item -> viewModel.installPlugin(item.pluginId) },
+                onUninstall = { item -> viewModel.uninstallPlugin(item.pluginId) }
+            )
+        }
+
+        settingsOpen -> {
+            BackHandler { settingsOpen = false }
+            PluginSettingsScreen(
+                items = items,
+                onBack = { settingsOpen = false },
+                onPowerToggle = { item ->
+                    if (item.runtime.running) viewModel.sendStop(item) else viewModel.sendStart(item)
+                },
+                onQuickSettingChange = { item, key, value ->
+                    viewModel.setQuickSetting(item, key, value)
+                }
+            )
+        }
+
+        else -> {
+            MainScreen(
+                themeType = themeType,
+                onThemeChange = onThemeChange,
+                onPluginClick = { item -> launch(item) },
+                onSettingsClick = { settingsOpen = true },
+                onStoreClick = { storeOpen = true },
+                viewModel = viewModel
+            )
+        }
     }
 }

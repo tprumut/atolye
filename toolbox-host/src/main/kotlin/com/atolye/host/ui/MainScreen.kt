@@ -18,11 +18,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +90,7 @@ fun MainScreen(
     onThemeChange: (AtolyeThemeType) -> Unit,
     onPluginClick: (PluginUiItem) -> Unit,
     onSettingsClick: () -> Unit,
+    onStoreClick: () -> Unit,
     viewModel: MainViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -126,20 +129,8 @@ fun MainScreen(
         }
     }
 
-    // Tema değişikliğinde snackbar göster
+    // Tema değişikliğinde snackbar gösterme (kullanıcı istedi)
     val currentTheme by app.theme.collectAsState()
-    val themeName = remember(currentTheme) {
-        when (currentTheme) {
-            AtolyeThemeType.KAGIT -> context.getString(R.string.theme_kagit)
-            AtolyeThemeType.GECE_ATOLYESI -> context.getString(R.string.theme_gece)
-            AtolyeThemeType.BAKIR -> context.getString(R.string.theme_bakir)
-            AtolyeThemeType.DEVRE_KARTI -> context.getString(R.string.theme_devre)
-            AtolyeThemeType.DYNAMIC -> context.getString(R.string.theme_dynamic)
-        }
-    }
-    LaunchedEffect(currentTheme) {
-        snackbarHostState.showSnackbar(message = "Tema: $themeName", duration = SnackbarDuration.Short)
-    }
 
     val showHiddenText = stringResource(R.string.show_hidden)
     val hideHiddenText = stringResource(R.string.hide_hidden)
@@ -160,7 +151,16 @@ fun MainScreen(
         themeContentDescription = stringResource(R.string.change_theme),
         toggleHiddenText = { hidden -> if (hidden) hideHiddenText else showHiddenText },
         sectionTitle = stringResource(R.string.plugins_title),
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onStoreClick,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.add_plugin)) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        }
     ) { _ ->
         Column(
             modifier = Modifier

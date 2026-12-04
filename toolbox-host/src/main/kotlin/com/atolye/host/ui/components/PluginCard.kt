@@ -28,12 +28,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -77,7 +79,6 @@ import com.toolbox.contract.QuickSettingType
 import com.atolye.design.AtolyeSpacing
 import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
-import com.atolye.design.AtolyeQuickSettingRow
 
 @Composable
 fun PluginCard(
@@ -197,25 +198,100 @@ fun PluginCard(
         Text(
             text = runtimeLine ?: metadata.description,
             style = if (runtimeLine != null) AtolyeTextStyles.BodySmall() else AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-            maxLines = if (runtimeLine != null) 2 else 3,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
 
         val qs = visibleQuickSettings(item)
         if (qs.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)) {
                 qs.forEach { setting ->
-                    AtolyeQuickSettingRow(
-                        title = setting.title.ifBlank { setting.key },
+                    CardQuickSettingRow(
+                        setting = setting,
                         currentValue = resolveQuickValue(item, setting),
                         accent = accent,
-                        onChange = { v -> onQuickSettingChange(setting.key, v) },
-                        type = when (setting.type) {
-                            QuickSettingType.TOGGLE -> com.atolye.design.QuickSettingType.TOGGLE
-                            QuickSettingType.CHOICE -> com.atolye.design.QuickSettingType.CHOICE
-                        },
-                        options = setting.options.map { it.value to it.label }
+                        onChange = { v -> onQuickSettingChange(setting.key, v) }
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Kart içinde tek satırlık kompakt hızlı ayar.
+ *
+ * Ayarlar ekranındaki geniş satırların aksine burada başlık solda, kontrol
+ * sağda durur. Böylece üç hızlı ayar bile sabit kart yüksekliğine sığar ve
+ * tüm kartlar aynı boyutta kalır. CHOICE ayarları taşma yapmadan açılır
+ * menüden seçilir.
+ */
+@Composable
+private fun CardQuickSettingRow(
+    setting: PluginQuickSetting,
+    currentValue: String,
+    accent: Color,
+    onChange: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+    ) {
+        Text(
+            text = setting.title.ifBlank { setting.key },
+            style = AtolyeTextStyles.Caption().copy(fontWeight = FontWeight.Medium),
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        when (setting.type) {
+            QuickSettingType.TOGGLE -> {
+                val checked = currentValue.equals("true", ignoreCase = true) || currentValue == "1"
+                Switch(
+                    checked = checked,
+                    onCheckedChange = { onChange(if (it) "true" else "false") },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = accent,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    )
+                )
+            }
+
+            QuickSettingType.CHOICE -> {
+                var expanded by remember { mutableStateOf(false) }
+                val selectedOption = setting.options.firstOrNull { it.value == currentValue }
+                val selectedLabel = selectedOption?.label
+                    ?.ifBlank { selectedOption.value }
+                    ?: setting.options.firstOrNull()?.label.orEmpty()
+                Box {
+                    AtolyeFilterChip(
+                        selected = false,
+                        onClick = { expanded = true },
+                        label = selectedLabel.ifBlank { currentValue },
+                        accent = accent
+                    )
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        setting.options.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label.ifBlank { option.value }) },
+                                trailingIcon = {
+                                    if (option.value == currentValue) {
+                                        Icon(Icons.Default.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    expanded = false
+                                    onChange(option.value)
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }

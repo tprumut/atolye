@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -31,6 +32,9 @@ import androidx.compose.ui.unit.sp
 import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
 
+/** Tüm eklenti kartlarının sabit yüksekliği (içerik az olsa da küçülmez). */
+private val CardHeight = 300.dp
+
 @Composable
 fun PluginGrid(
     items: List<PluginUiItem>,
@@ -53,7 +57,13 @@ fun PluginGrid(
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
             columns = GridCells.Fixed(columns),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 12.dp,
+                // FAB'ın son satırı örtmemesi için alt boşluk.
+                bottom = 96.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -68,7 +78,9 @@ fun PluginGrid(
                     onQuickSettingChange = { k, v -> onQuickSettingChange(item, k, v) },
                     onDragStart = onReorder?.let { reorder ->
                         { reorder(index, index) } // placeholder - actual drag logic in PluginCard
-                    }
+                    },
+                    // Tüm kartlar aynı yükseklikte. İçerik azsa boş alan korunur.
+                    modifier = Modifier.height(CardHeight)
                 )
             }
         }

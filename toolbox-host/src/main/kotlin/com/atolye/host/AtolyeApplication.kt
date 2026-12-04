@@ -4,6 +4,7 @@ import android.app.Application
 import com.atolye.design.AtolyeThemeStore
 import com.atolye.design.AtolyeThemeType
 import com.atolye.host.plugins.BuiltInPlugins
+import com.atolye.host.store.PluginStoreManager
 import com.toolbox.plugin.PluginDiscovery
 import com.toolbox.plugin.PluginSettingsManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,15 @@ class AtolyeApplication : Application() {
     val pluginDiscovery: PluginDiscovery by lazy { PluginDiscovery(this, BuiltInPlugins.all) }
 
     val pluginSettings: PluginSettingsManager by lazy { PluginSettingsManager(this) }
+
+    /**
+     * GitHub kataloğu + kurulu eklenti durumu. İlk açılışta tüm yerleşik
+     * eklentiler kurulu kabul edilir; kullanıcı mağazadan kaldırıp yeniden
+     * ekleyebilir.
+     */
+    val pluginStore: PluginStoreManager by lazy {
+        PluginStoreManager(this, BuiltInPlugins.all.map { it.pluginId })
+    }
 
     private val _theme = MutableStateFlow(AtolyeThemeType.KAGIT)
 

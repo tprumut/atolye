@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "pluginId": "com.toolbox.plugin.speedmeter",
+      "version": 1,
+      "name": "Hız Göstergesi",
+      "description": "Durum çubuğunda anlık indirme/yükleme hızını MB/s olarak gösterir.",
+      "category": "NETWORK",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    },
+    {
+      "pluginId": "com.toolbox.plugin.keepawake",
+      "version": 1,
+      "name": "Uyanık",
+      "description": "Ekranı seçilen süre boyunca veya süresiz açık tutar.",
+      "category": "DISPLAY",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    },
+    {
+      "pluginId": "com.toolbox.plugin.uykucu",
+      "version": 1,
+      "name": "Uykucu",
+      "description": "Belirtilen süre sonunda medyayı durdurup uygulamaları kapatır.",
+      "category": "TOOLS",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    },
+    {
+      "pluginId": "com.toolbox.plugin.sessecici",
+      "version": 1,
+      "name": "Ses Seçici",
+      "description": "Bağlı ses cihazlarına göre ses seviyesini hatırlar ve uygular.",
+      "category": "MEDIA",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    },
+    {
+      "pluginId": "com.toolbox.plugin.izinYoneticisi",
+      "version": 1,
+      "name": "İzin Yöneticisi",
+      "description": "Kurulu uygulamaların izinlerini salt okunur biçimde listeler.",
+      "category": "TOOLS",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    },
+    {
+      "pluginId": "com.toolbox.plugin.autoscroll",
+      "version": 1,
+      "name": "Otomatik Kaydırma",
+      "description": "X, Reddit ve Instagram akışlarını seçilen moda göre otomatik kaydırır.",
+      "category": "TOOLS",
+      "downloadUrl": "https://github.com/tprumut/atolye/releases/latest"
+    }
+  ]
+}

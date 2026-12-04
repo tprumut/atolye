@@ -176,12 +176,14 @@ fun AtolyeMainScaffold(
     sectionTitle: String,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     containerColor: Color = MaterialTheme.colorScheme.background,
+    floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
     Scaffold(
         containerColor = containerColor,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = floatingActionButton
     ) { paddingValues ->
         Box(
             modifier = Modifier

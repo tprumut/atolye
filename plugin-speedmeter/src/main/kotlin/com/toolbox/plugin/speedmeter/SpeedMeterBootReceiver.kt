@@ -3,6 +3,7 @@ package com.toolbox.plugin.speedmeter
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.toolbox.plugin.PluginSettingsKeys
 import com.toolbox.plugin.PluginSettingsManager
 
 /**
@@ -17,6 +18,9 @@ class SpeedMeterBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val settings = PluginSettingsManager(context)
         val pluginId = SpeedMeterKeys.PLUGIN_ID
+
+        // Mağazadan kaldırılan eklenti açılışta/güncellemede tekrar başlamasın.
+        if (!settings.getBoolean(pluginId, PluginSettingsKeys.ENABLED, true)) return
 
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED -> {
