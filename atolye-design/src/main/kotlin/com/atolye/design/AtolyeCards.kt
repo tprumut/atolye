@@ -77,12 +77,19 @@ fun AtolyeCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val themeType = LocalAtolyeThemeType.current
+    val cardShape = when (themeType) {
+        AtolyeThemeType.EDITORIAL, AtolyeThemeType.BRUTALIST -> RoundedCornerShape(6.dp)
+        AtolyeThemeType.CYBER -> RoundedCornerShape(14.dp)
+        AtolyeThemeType.RETRO_BRASS -> RoundedCornerShape(20.dp)
+        else -> AtolyeShapes.CardShape
+    }
     val effectiveAccent = accent ?: colors.primary
 
     // Varyant bazlı renkler
     val cardColors = when (variant) {
         AtolyeCardVariant.Primary ->
-            Triple(colors.surfaceContainer, colors.outlineVariant, true) to 0.dp
+            Triple(colors.surfaceContainer, colors.outlineVariant, true) to if (themeType == AtolyeThemeType.RETRO_BRASS) 3.dp else 0.dp
         AtolyeCardVariant.Secondary ->
             Triple(colors.surfaceContainerLow, colors.outlineVariant, false) to 0.dp
         AtolyeCardVariant.Highlight ->
@@ -117,7 +124,7 @@ fun AtolyeCard(
 
     Card(
         modifier = clickableModifier,
-        shape = AtolyeShapes.CardShape,
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
@@ -126,7 +133,10 @@ fun AtolyeCard(
         } else {
             CardDefaults.cardElevation(defaultElevation = 0.dp)
         },
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (themeType == AtolyeThemeType.BRUTALIST) 2.dp else 1.dp,
+            color = if (themeType == AtolyeThemeType.CYBER && showAccentStripe) effectiveAccent.copy(alpha = 0.78f) else borderColor
+        )
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -141,11 +151,11 @@ fun AtolyeCard(
                     // Sol dikey accent şeriti
                     Box(
                         modifier = Modifier
-                            .width(5.dp)
+                            .width(if (themeType == AtolyeThemeType.BRUTALIST) 8.dp else 5.dp)
                             .fillMaxHeight()
                             .background(accentColor, RoundedCornerShape(
-                                topStart = AtolyeShapes.CornerRadiusLarge,
-                                bottomStart = AtolyeShapes.CornerRadiusLarge
+                                topStart = if (themeType == AtolyeThemeType.BRUTALIST || themeType == AtolyeThemeType.EDITORIAL) 0.dp else AtolyeShapes.CornerRadiusLarge,
+                                bottomStart = if (themeType == AtolyeThemeType.BRUTALIST || themeType == AtolyeThemeType.EDITORIAL) 0.dp else AtolyeShapes.CornerRadiusLarge
                             ))
                     )
                     Column(
@@ -192,11 +202,17 @@ fun AtolyeContentCard(
         else -> colors.outlineVariant
     }
 
+    val cardShape = when (LocalAtolyeThemeType.current) {
+        AtolyeThemeType.EDITORIAL, AtolyeThemeType.BRUTALIST -> RoundedCornerShape(6.dp)
+        AtolyeThemeType.CYBER -> RoundedCornerShape(14.dp)
+        AtolyeThemeType.RETRO_BRASS -> RoundedCornerShape(20.dp)
+        else -> AtolyeShapes.CardShape
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(containerColor, shape = AtolyeShapes.CardShape)
-            .border(1.dp, borderColor, shape = AtolyeShapes.CardShape),
+            .background(containerColor, shape = cardShape)
+            .border(if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) 2.dp else 1.dp, borderColor, shape = cardShape),
         contentAlignment = Alignment.TopStart,
         content = content
     )

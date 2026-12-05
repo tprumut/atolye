@@ -43,6 +43,32 @@ object AtolyeColorTokens {
         else -> PluginAccentIzinYoneticisi
     }
 
+    fun pluginAccent(pluginId: String, themeType: AtolyeThemeType): Color = when (themeType) {
+        AtolyeThemeType.EDITORIAL -> when (pluginId) {
+            "com.toolbox.plugin.speedmeter" -> Color(0xFF174EA6)
+            "com.toolbox.plugin.keepawake" -> Color(0xFFE36F22)
+            "com.toolbox.plugin.sessecici" -> Color(0xFF167A91)
+            else -> Color(0xFF174EA6)
+        }
+        AtolyeThemeType.CYBER -> when (pluginId) {
+            "com.toolbox.plugin.speedmeter" -> Color(0xFF39E6D0)
+            "com.toolbox.plugin.keepawake" -> Color(0xFFFFB44F)
+            "com.toolbox.plugin.sessecici" -> Color(0xFFA789FF)
+            else -> Color(0xFF66A8FF)
+        }
+        AtolyeThemeType.RETRO_BRASS -> when (pluginId) {
+            "com.toolbox.plugin.speedmeter" -> Color(0xFF315A61)
+            "com.toolbox.plugin.keepawake" -> Color(0xFFB56F2C)
+            "com.toolbox.plugin.sessecici" -> Color(0xFF8A673B)
+            else -> Color(0xFF526C63)
+        }
+        AtolyeThemeType.BRUTALIST -> when (pluginId) {
+            "com.toolbox.plugin.keepawake" -> Color(0xFFFF7900)
+            else -> Color(0xFFF1F0EC)
+        }
+        else -> pluginAccent(pluginId)
+    }
+
     // --- Durum Renkleri (Semantik) ---
     val StatusRunning = Color(0xFF159764)   // Yeşil - çalışıyor
     val StatusStopped = Color(0xFFB33A3A)   // Kırmızı - durdu

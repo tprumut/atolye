@@ -79,6 +79,8 @@ import com.toolbox.contract.QuickSettingType
 import com.atolye.design.AtolyeSpacing
 import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
+import com.atolye.design.AtolyeThemeType
+import com.atolye.design.LocalAtolyeThemeType
 
 @Composable
 fun PluginCard(
@@ -89,11 +91,12 @@ fun PluginCard(
     onEditCard: () -> Unit,
     onQuickSettingChange: (key: String, value: String) -> Unit,
     onDragStart: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    featured: Boolean = false
 ) {
     val plugin = item.plugin
     val metadata = plugin.metadata
-    val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId)
+    val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, LocalAtolyeThemeType.current)
     val running = item.runtime.running
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -148,7 +151,7 @@ fun PluginCard(
         ) {
             AtolyePluginIcon(
                 pluginId = metadata.pluginId,
-                size = 44.dp,
+                size = if (featured) 58.dp else 44.dp,
                 speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
                 keepAwakeColor = AtolyeColorTokens.PluginAccentKeepAwake,
                 audioColor = AtolyeColorTokens.PluginAccentSesSecici,
@@ -158,7 +161,15 @@ fun PluginCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = metadata.name,
-                    style = AtolyeTextStyles.CardTitle()
+                    style = AtolyeTextStyles.CardTitle().copy(
+                        fontFamily = when (LocalAtolyeThemeType.current) {
+                            AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
+                            AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
+                            else -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                        },
+                        fontSize = if (featured) 21.sp else 17.sp,
+                        letterSpacing = if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) 0.5.sp else 0.sp
+                    )
                 )
                 AtolyeStatusChip(
                     running = running,
@@ -195,6 +206,12 @@ fun PluginCard(
         }
 
         val runtimeLine = runtimeSummary(item)
+        if (featured && metadata.pluginId == "com.toolbox.plugin.speedmeter" && item.runtime.statusText.isNullOrBlank()) {
+            Text(
+                text = "Ağ hızını canlı izle",
+                style = AtolyeTextStyles.MetricMedium().copy(color = accent)
+            )
+        }
         Text(
             text = runtimeLine ?: metadata.description,
             style = if (runtimeLine != null) AtolyeTextStyles.BodySmall() else AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),

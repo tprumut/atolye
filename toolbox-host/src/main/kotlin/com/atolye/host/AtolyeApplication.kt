@@ -42,7 +42,11 @@ class AtolyeApplication : Application() {
         AtolyeThemeType.KAGIT,
         AtolyeThemeType.GECE_ATOLYESI,
         AtolyeThemeType.BAKIR,
-        AtolyeThemeType.DEVRE_KARTI
+        AtolyeThemeType.DEVRE_KARTI,
+        AtolyeThemeType.EDITORIAL,
+        AtolyeThemeType.CYBER,
+        AtolyeThemeType.RETRO_BRASS,
+        AtolyeThemeType.BRUTALIST
     )
 
     override fun onCreate() {

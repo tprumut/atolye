@@ -225,7 +225,11 @@ enum class AtolyeThemeType {
     GECE_ATOLYESI,
     BAKIR,
     DEVRE_KARTI,
-    DYNAMIC
+    DYNAMIC,
+    EDITORIAL,
+    CYBER,
+    RETRO_BRASS,
+    BRUTALIST
 }
 
 @Composable
@@ -236,6 +240,10 @@ fun rememberAtolyeColors(themeType: AtolyeThemeType = AtolyeThemeType.KAGIT, dyn
         AtolyeThemeType.BAKIR -> BakirColorScheme()
         AtolyeThemeType.DEVRE_KARTI -> DevreKartiColorScheme()
         AtolyeThemeType.DYNAMIC -> DynamicColorScheme(dynamicColors)
+        AtolyeThemeType.EDITORIAL -> EditorialColorScheme()
+        AtolyeThemeType.CYBER -> CyberColorScheme()
+        AtolyeThemeType.RETRO_BRASS -> RetroBrassColorScheme()
+        AtolyeThemeType.BRUTALIST -> BrutalistColorScheme()
     }
 }
 
@@ -480,4 +488,69 @@ class DynamicColorScheme(
     override val pluginSesSeciciContainer = fallback.pluginSesSeciciContainer
     override val pluginUykucu = fallback.pluginUykucu
     override val pluginUykucuContainer = fallback.pluginUykucuContainer
+}
+
+
+/** Yeni tasarım konseptleri: mevcut semantik paletten devralıp kendi kimlik renklerini tanımlar. */
+private object ConceptColors {
+    val EditorialBackground = Color(0xFFF5F6F8); val EditorialSurface = Color(0xFFFFFFFF); val EditorialContainer = Color(0xFFFFFFFF)
+    val EditorialVariant = Color(0xFFEFF2F6); val EditorialOutline = Color(0xFFB9C2CD); val EditorialOutlineVariant = Color(0xFFD8DEE6)
+    val EditorialInk = Color(0xFF141C2A); val EditorialMuted = Color(0xFF606B7A); val EditorialPrimary = Color(0xFF174EA6)
+    val EditorialPrimaryContainer = Color(0xFFE2ECFF); val EditorialSecondary = Color(0xFF167A91); val EditorialTertiary = Color(0xFFE36F22)
+
+    val CyberBackground = Color(0xFF080B17); val CyberSurface = Color(0xFF11182A); val CyberContainer = Color(0xFF151F34)
+    val CyberVariant = Color(0xFF1C2941); val CyberOutline = Color(0xFF334764); val CyberOutlineVariant = Color(0xFF273750)
+    val CyberInk = Color(0xFFF0F5FF); val CyberMuted = Color(0xFFAFBDD2); val CyberPrimary = Color(0xFF39E6D0)
+    val CyberPrimaryContainer = Color(0xFF073C45); val CyberSecondary = Color(0xFFA789FF); val CyberTertiary = Color(0xFFFFB44F)
+
+    val RetroBackground = Color(0xFFF1E7D2); val RetroSurface = Color(0xFFFFF8E9); val RetroContainer = Color(0xFFF9F0DE)
+    val RetroVariant = Color(0xFFE9DCC2); val RetroOutline = Color(0xFFB59A6B); val RetroOutlineVariant = Color(0xFFD7C5A2)
+    val RetroInk = Color(0xFF29251E); val RetroMuted = Color(0xFF6C6251); val RetroPrimary = Color(0xFF315A61)
+    val RetroPrimaryContainer = Color(0xFFDCE9E5); val RetroSecondary = Color(0xFF8A673B); val RetroTertiary = Color(0xFFB56F2C)
+
+    val BrutalBackground = Color(0xFF111111); val BrutalSurface = Color(0xFF1C1C1C); val BrutalContainer = Color(0xFF242424)
+    val BrutalVariant = Color(0xFF303030); val BrutalOutline = Color(0xFFF1F0EC); val BrutalOutlineVariant = Color(0xFF555555)
+    val BrutalInk = Color(0xFFF6F4EF); val BrutalMuted = Color(0xFFBBB8B1); val BrutalPrimary = Color(0xFFFF7900)
+}
+
+class EditorialColorScheme : AtolyeColorScheme by KagitColorScheme() {
+    override val background = ConceptColors.EditorialBackground; override val surface = ConceptColors.EditorialSurface
+    override val surfaceContainer = ConceptColors.EditorialContainer; override val surfaceVariant = ConceptColors.EditorialVariant
+    override val outline = ConceptColors.EditorialOutline; override val outlineVariant = ConceptColors.EditorialOutlineVariant
+    override val onBackground = ConceptColors.EditorialInk; override val onSurface = ConceptColors.EditorialInk; override val onSurfaceVariant = ConceptColors.EditorialMuted
+    override val primary = ConceptColors.EditorialPrimary; override val primaryContainer = ConceptColors.EditorialPrimaryContainer
+    override val onPrimary = Color.White; override val onPrimaryContainer = ConceptColors.EditorialInk
+    override val secondary = ConceptColors.EditorialSecondary; override val tertiary = ConceptColors.EditorialTertiary
+}
+
+class CyberColorScheme : AtolyeColorScheme by GeceAtolyesiColorScheme() {
+    override val background = ConceptColors.CyberBackground; override val surface = ConceptColors.CyberSurface
+    override val surfaceContainer = ConceptColors.CyberContainer; override val surfaceVariant = ConceptColors.CyberVariant
+    override val outline = ConceptColors.CyberOutline; override val outlineVariant = ConceptColors.CyberOutlineVariant
+    override val onBackground = ConceptColors.CyberInk; override val onSurface = ConceptColors.CyberInk; override val onSurfaceVariant = ConceptColors.CyberMuted
+    override val primary = ConceptColors.CyberPrimary; override val primaryContainer = ConceptColors.CyberPrimaryContainer
+    override val onPrimary = Color(0xFF06151A); override val onPrimaryContainer = ConceptColors.CyberInk
+    override val secondary = ConceptColors.CyberSecondary; override val tertiary = ConceptColors.CyberTertiary
+    override val pluginSpeedMeter = ConceptColors.CyberPrimary
+}
+
+class RetroBrassColorScheme : AtolyeColorScheme by KagitColorScheme() {
+    override val background = ConceptColors.RetroBackground; override val surface = ConceptColors.RetroSurface
+    override val surfaceContainer = ConceptColors.RetroContainer; override val surfaceVariant = ConceptColors.RetroVariant
+    override val outline = ConceptColors.RetroOutline; override val outlineVariant = ConceptColors.RetroOutlineVariant
+    override val onBackground = ConceptColors.RetroInk; override val onSurface = ConceptColors.RetroInk; override val onSurfaceVariant = ConceptColors.RetroMuted
+    override val primary = ConceptColors.RetroPrimary; override val primaryContainer = ConceptColors.RetroPrimaryContainer
+    override val onPrimary = Color.White; override val onPrimaryContainer = ConceptColors.RetroInk
+    override val secondary = ConceptColors.RetroSecondary; override val tertiary = ConceptColors.RetroTertiary
+}
+
+class BrutalistColorScheme : AtolyeColorScheme by GeceAtolyesiColorScheme() {
+    override val background = ConceptColors.BrutalBackground; override val surface = ConceptColors.BrutalSurface
+    override val surfaceContainer = ConceptColors.BrutalContainer; override val surfaceVariant = ConceptColors.BrutalVariant
+    override val outline = ConceptColors.BrutalOutline; override val outlineVariant = ConceptColors.BrutalOutlineVariant
+    override val onBackground = ConceptColors.BrutalInk; override val onSurface = ConceptColors.BrutalInk; override val onSurfaceVariant = ConceptColors.BrutalMuted
+    override val primary = ConceptColors.BrutalPrimary; override val primaryContainer = ConceptColors.BrutalPrimary
+    override val onPrimary = Color.Black; override val onPrimaryContainer = Color.Black
+    override val secondary = ConceptColors.BrutalInk; override val tertiary = Color(0xFFFFA24A)
+    override val pluginKeepAwake = ConceptColors.BrutalPrimary
 }

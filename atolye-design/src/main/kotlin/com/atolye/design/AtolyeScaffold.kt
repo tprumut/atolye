@@ -176,13 +176,16 @@ fun AtolyeMainScaffold(
     sectionTitle: String,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     containerColor: Color = MaterialTheme.colorScheme.background,
+    bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
+    var showThemePicker by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = containerColor,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = bottomBar,
         floatingActionButton = floatingActionButton
     ) { paddingValues ->
         Box(
@@ -191,11 +194,13 @@ fun AtolyeMainScaffold(
                 .padding(paddingValues)
                 .background(containerColor)
         ) {
-            // Hex arka plan
-            AtolyeHexBackground(
-                modifier = Modifier.matchParentSize(),
-                tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
-            )
+            // Yeni konseptlerde düz zemin, klasik temalarda hex atölye deseni.
+            if (themeType !in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
+                AtolyeHexBackground(
+                    modifier = Modifier.matchParentSize(),
+                    tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -209,7 +214,7 @@ fun AtolyeMainScaffold(
                     hiddenCount = hiddenCount,
                     showHidden = showHidden,
                     onToggleHidden = onToggleHidden,
-                    onThemeClick = { onThemeChange(themeType) },
+                    onThemeClick = { showThemePicker = true },
                     onRefreshClick = onRefresh,
                     onSettingsClick = onSettings,
                     title = title,
@@ -222,7 +227,13 @@ fun AtolyeMainScaffold(
 
                 // Bölüm başlığı
                 AtolyeSectionHeader(
-                    title = sectionTitle,
+                    title = when (themeType) {
+                        AtolyeThemeType.EDITORIAL -> "KULLANIMA HAZIR"
+                        AtolyeThemeType.CYBER -> "SİSTEM MODÜLLERİ"
+                        AtolyeThemeType.RETRO_BRASS -> "Tezgâhım"
+                        AtolyeThemeType.BRUTALIST -> "01 / ARAÇLAR"
+                        else -> sectionTitle
+                    },
                     count = pluginCount
                 )
 
@@ -230,6 +241,26 @@ fun AtolyeMainScaffold(
                 content(paddingValues)
             }
         }
+    }
+    if (showThemePicker) {
+        AtolyeThemeSelectorDialog(
+            currentTheme = themeType,
+            onThemeChange = onThemeChange,
+            onDismiss = { showThemePicker = false },
+            themes = listOf(
+                AtolyeThemeType.EDITORIAL to "02 · Editoryal İsviçre",
+                AtolyeThemeType.CYBER to "03 · Neon Siber",
+                AtolyeThemeType.RETRO_BRASS to "04 · Retro Pirinç",
+                AtolyeThemeType.BRUTALIST to "05 · Brutalist Turuncu",
+                AtolyeThemeType.KAGIT to "Kâğıt Atölyesi",
+                AtolyeThemeType.GECE_ATOLYESI to "Gece Atölyesi",
+                AtolyeThemeType.BAKIR to "Bakır Tezgâh",
+                AtolyeThemeType.DEVRE_KARTI to "Devre Kartı",
+                AtolyeThemeType.DYNAMIC to "Dinamik (Sistem)"
+            ),
+            selectThemeTitle = "Tasarım seç",
+            closeText = "Kapat"
+        )
     }
 }
 
@@ -250,6 +281,14 @@ fun AtolyeMainHeader(
     themeContentDescription: String,
     toggleHiddenText: (Boolean) -> String
 ) {
+    val themeType = LocalAtolyeThemeType.current
+    val titleSize = when (themeType) {
+        AtolyeThemeType.EDITORIAL -> 34.sp
+        AtolyeThemeType.CYBER -> 36.sp
+        AtolyeThemeType.RETRO_BRASS -> 40.sp
+        AtolyeThemeType.BRUTALIST -> 40.sp
+        else -> 44.sp
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -271,10 +310,16 @@ fun AtolyeMainHeader(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    fontSize = 44.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = when (themeType) {
+                        AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
+                        AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
+                        else -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                    },
+                    letterSpacing = if (themeType == AtolyeThemeType.BRUTALIST) 1.2.sp else 0.sp,
                     color = MaterialTheme.colorScheme.onBackground,
-                    lineHeight = 46.sp
+                    lineHeight = (titleSize.value + 2f).sp
                 )
                 Text(
                     text = subtitle,
@@ -352,8 +397,17 @@ fun AtolyeSectionHeader(
         ) {
             Text(
                 text = title,
-                fontSize = 30.sp,
+                fontSize = when (LocalAtolyeThemeType.current) {
+                    AtolyeThemeType.EDITORIAL -> 22.sp
+                    AtolyeThemeType.CYBER -> 22.sp
+                    AtolyeThemeType.RETRO_BRASS -> 28.sp
+                    AtolyeThemeType.BRUTALIST -> 26.sp
+                    else -> 30.sp
+                },
                 fontWeight = FontWeight.Bold,
+                fontFamily = if (LocalAtolyeThemeType.current == AtolyeThemeType.RETRO_BRASS)
+                    androidx.compose.ui.text.font.FontFamily.Serif else androidx.compose.ui.text.font.FontFamily.SansSerif,
+                letterSpacing = if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) 0.8.sp else 0.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (count != null) {

@@ -19,6 +19,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,19 +62,24 @@ fun AtolyeTheme(
     val colorScheme = rememberAtolyeColorScheme(themeType, dynamicColorScheme)
 
     // Material3 tema
-    MaterialTheme(
-        colorScheme = colorScheme.toMaterial3ColorScheme(),
-        typography = AtolyeTypography.AtolyeTypography,
-        shapes = AtolyeShapes.AtolyeShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalAtolyeThemeType provides themeType) {
+        MaterialTheme(
+            colorScheme = colorScheme.toMaterial3ColorScheme(),
+            typography = AtolyeTypography.AtolyeTypography,
+            shapes = AtolyeShapes.AtolyeShapes,
+            content = content
+        )
+    }
 }
 
 /**
  * AtolyeColorScheme -> Material3 ColorScheme dönüşümü
  */
+val LocalAtolyeThemeType = staticCompositionLocalOf { AtolyeThemeType.KAGIT }
+
+@Composable
 private fun AtolyeColorScheme.toMaterial3ColorScheme(): androidx.compose.material3.ColorScheme {
-    val isDark = this is GeceAtolyesiColorScheme || this is BakirColorScheme || this is DevreKartiColorScheme
+    val isDark = LocalAtolyeThemeType.current.let { it == AtolyeThemeType.GECE_ATOLYESI || it == AtolyeThemeType.BAKIR || it == AtolyeThemeType.DEVRE_KARTI || it == AtolyeThemeType.CYBER || it == AtolyeThemeType.BRUTALIST }
 
     return if (isDark) {
         darkColorScheme(
@@ -171,6 +178,10 @@ fun rememberAtolyeColorScheme(
             AtolyeThemeType.BAKIR -> BakirColorScheme()
             AtolyeThemeType.DEVRE_KARTI -> DevreKartiColorScheme()
             AtolyeThemeType.DYNAMIC -> DynamicColorScheme(null)
+            AtolyeThemeType.EDITORIAL -> EditorialColorScheme()
+            AtolyeThemeType.CYBER -> CyberColorScheme()
+            AtolyeThemeType.RETRO_BRASS -> RetroBrassColorScheme()
+            AtolyeThemeType.BRUTALIST -> BrutalistColorScheme()
         }
     }
 }
@@ -189,7 +200,11 @@ fun AtolyeThemeSelector(
         AtolyeThemeType.GECE_ATOLYESI to "Gece Atölyesi",
         AtolyeThemeType.BAKIR to "Bakır Tezgah",
         AtolyeThemeType.DEVRE_KARTI to "Devre Kartı",
-        AtolyeThemeType.DYNAMIC to "Dinamik (Sistem)"
+        AtolyeThemeType.DYNAMIC to "Dinamik (Sistem)",
+        AtolyeThemeType.EDITORIAL to "02 · Editoryal İsviçre",
+        AtolyeThemeType.CYBER to "03 · Neon Siber",
+        AtolyeThemeType.RETRO_BRASS to "04 · Retro Pirinç",
+        AtolyeThemeType.BRUTALIST to "05 · Brutalist Turuncu"
     )
     val scrollState = rememberScrollState()
 

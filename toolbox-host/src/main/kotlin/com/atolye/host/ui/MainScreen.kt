@@ -21,6 +21,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Store as StoreIcon
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +31,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -152,14 +157,40 @@ fun MainScreen(
         toggleHiddenText = { hidden -> if (hidden) hideHiddenText else showHiddenText },
         sectionTitle = stringResource(R.string.plugins_title),
         snackbarHostState = snackbarHostState,
+        bottomBar = {
+            if (themeType in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                        label = { Text("Araçlar") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onStoreClick,
+                        icon = { Icon(Icons.Filled.StoreIcon, contentDescription = null) },
+                        label = { Text("Mağaza") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onSettingsClick,
+                        icon = { Icon(Icons.Filled.SettingsIcon, contentDescription = null) },
+                        label = { Text("Ayarlar") }
+                    )
+                }
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onStoreClick,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.add_plugin)) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
+            if (themeType !in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
+                ExtendedFloatingActionButton(
+                    onClick = onStoreClick,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.add_plugin)) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            }
         }
     ) { _ ->
         Column(
@@ -319,7 +350,7 @@ private fun PluginSettingsGroup(
     onQuickSettingChange: (String, String) -> Unit,
 ) {
     val metadata = item.plugin.metadata
-    val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(metadata.pluginId)
+    val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(metadata.pluginId, com.atolye.design.LocalAtolyeThemeType.current)
     val running = item.runtime.running
     val powerDesc = if (running) {
         stringResource(R.string.power_on_state, metadata.name)

@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -31,9 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
-
-/** Tüm eklenti kartlarının sabit yüksekliği (içerik az olsa da küçülmez). */
-private val CardHeight = 300.dp
+import com.atolye.design.AtolyeThemeType
+import com.atolye.design.LocalAtolyeThemeType
 
 @Composable
 fun PluginGrid(
@@ -47,13 +47,38 @@ fun PluginGrid(
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // Kartlarda hızlı ayar satırları ve durum metni olduğu için dar kolonlar
-        // içeriği kırpıyor. Eşikler yükseltildi: bu cihaz (941dp) artık 2 kolon.
-        val columns = when {
-            maxWidth >= 1200.dp -> 3
-            maxWidth >= 640.dp -> 2
-            else -> 1
+        val themeType = LocalAtolyeThemeType.current
+        // Mockup 2/4/5: hız aracı tam genişlikte öne çıkar; 3: konsol listesi.
+        val columns = when (themeType) {
+            AtolyeThemeType.CYBER -> if (maxWidth >= 1200.dp) 2 else 1
+            AtolyeThemeType.EDITORIAL, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST -> when {
+                maxWidth >= 1200.dp -> 3
+                else -> 2
+            }
+            else -> when {
+                maxWidth >= 1200.dp -> 3
+                maxWidth >= 640.dp -> 2
+                else -> 1
+            }
         }
+        val itemGap = if (themeType == AtolyeThemeType.BRUTALIST) 10.dp else 14.dp
+        val featuredMinHeight = when (themeType) {
+            AtolyeThemeType.RETRO_BRASS -> 300.dp
+            AtolyeThemeType.CYBER -> 250.dp
+            else -> 240.dp
+        }
+        val compactMinHeight = when (themeType) {
+            AtolyeThemeType.BRUTALIST -> 220.dp
+            AtolyeThemeType.RETRO_BRASS -> 260.dp
+            else -> 230.dp
+        }
+        val designedLayout = themeType in setOf(
+            AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER,
+            AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST
+        )
+        val displayItems = if (designedLayout) {
+            items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
+        } else items
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
             columns = GridCells.Fixed(columns),
@@ -64,11 +89,19 @@ fun PluginGrid(
                 // FAB'ın son satırı örtmemesi için alt boşluk.
                 bottom = 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(itemGap),
+            horizontalArrangement = Arrangement.spacedBy(itemGap)
         ) {
-            items(items, key = { it.plugin.metadata.pluginId }) { item ->
+            items(
+                displayItems,
+                key = { it.plugin.metadata.pluginId },
+                span = { item ->
+                    if (designedLayout && item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") GridItemSpan(maxLineSpan)
+                    else GridItemSpan(1)
+                }
+            ) { item ->
                 val index = items.indexOf(item)
+                val isFeatured = designedLayout && item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter"
                 PluginCard(
                     item = item,
                     onCardClick = { onPluginClick(item) },
@@ -80,7 +113,8 @@ fun PluginGrid(
                         { reorder(index, index) } // placeholder - actual drag logic in PluginCard
                     },
                     // Tüm kartlar aynı yükseklikte. İçerik azsa boş alan korunur.
-                    modifier = Modifier.height(CardHeight)
+                    modifier = Modifier.heightIn(min = if (isFeatured) featuredMinHeight else compactMinHeight),
+                    featured = isFeatured
                 )
             }
         }
