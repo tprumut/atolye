@@ -221,25 +221,46 @@ object DevreKartiColors {
 }
 
 enum class AtolyeThemeType {
-    KAGIT,
-    GECE_ATOLYESI,
-    BAKIR,
-    DEVRE_KARTI,
-    DYNAMIC,
     EDITORIAL,
     CYBER,
     RETRO_BRASS,
-    BRUTALIST
+    BRUTALIST;
+
+    /** Tema seçicide gösterilen, başında sayı olmayan yeni ad. */
+    val displayName: String
+        get() = when (this) {
+            EDITORIAL -> "Mavi Kâğıt"
+            CYBER -> "Neon Gece"
+            RETRO_BRASS -> "Pirinç Atölye"
+            BRUTALIST -> "Turuncu Tezgâh"
+        }
+
+    companion object {
+        /** Ana tema: Brutalist Turuncu. */
+        val default: AtolyeThemeType = BRUTALIST
+
+        /** Seçicide gösterilecek dört tema; ana tema başta. */
+        val selectable: List<AtolyeThemeType> = listOf(BRUTALIST, EDITORIAL, CYBER, RETRO_BRASS)
+
+        /** Eski sürümlerde kayıtlı tema adlarını yeni dört temaya taşır. */
+        fun fromStored(value: String?): AtolyeThemeType = when (value) {
+            EDITORIAL.name -> EDITORIAL
+            CYBER.name -> CYBER
+            RETRO_BRASS.name -> RETRO_BRASS
+            BRUTALIST.name -> BRUTALIST
+            "KAGIT" -> EDITORIAL
+            "GECE_ATOLYESI" -> CYBER
+            "BAKIR" -> RETRO_BRASS
+            "DEVRE_KARTI" -> CYBER
+            "DYNAMIC" -> BRUTALIST
+            else -> default
+        }
+    }
 }
 
 @Composable
-fun rememberAtolyeColors(themeType: AtolyeThemeType = AtolyeThemeType.KAGIT, dynamicColors: android.content.res.Resources.Theme? = null): AtolyeColorScheme {
+fun rememberAtolyeColors(themeType: AtolyeThemeType = AtolyeThemeType.default, dynamicColors: android.content.res.Resources.Theme? = null): AtolyeColorScheme {
     return when (themeType) {
-        AtolyeThemeType.KAGIT -> KagitColorScheme()
-        AtolyeThemeType.GECE_ATOLYESI -> GeceAtolyesiColorScheme()
-        AtolyeThemeType.BAKIR -> BakirColorScheme()
-        AtolyeThemeType.DEVRE_KARTI -> DevreKartiColorScheme()
-        AtolyeThemeType.DYNAMIC -> DynamicColorScheme(dynamicColors)
         AtolyeThemeType.EDITORIAL -> EditorialColorScheme()
         AtolyeThemeType.CYBER -> CyberColorScheme()
         AtolyeThemeType.RETRO_BRASS -> RetroBrassColorScheme()

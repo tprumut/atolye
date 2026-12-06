@@ -18,6 +18,9 @@ captures/
 *.log
 lint_output.txt
 
+# Kökte üretilen debug APK
+/*.apk
+
 # Keystores
 *.jks
 *.keystore

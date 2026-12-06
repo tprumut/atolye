@@ -52,39 +52,12 @@ fun PluginGrid(
     onAddPlugin: (() -> Unit)? = null
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val themeType = LocalAtolyeThemeType.current
-        // Mockup 2/4/5: hız aracı tam genişlikte öne çıkar; 3: konsol listesi.
-        val columns = when (themeType) {
-            AtolyeThemeType.CYBER -> if (maxWidth >= 1200.dp) 2 else 1
-            AtolyeThemeType.EDITORIAL, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST -> when {
-                maxWidth >= 1200.dp -> 3
-                else -> 2
-            }
-            else -> when {
-                maxWidth >= 1200.dp -> 3
-                maxWidth >= 640.dp -> 2
-                else -> 1
-            }
-        }
-        val itemGap = if (themeType == AtolyeThemeType.BRUTALIST) 10.dp else 14.dp
-        val featuredMinHeight = when (themeType) {
-            AtolyeThemeType.RETRO_BRASS -> 300.dp
-            AtolyeThemeType.CYBER -> 250.dp
-            AtolyeThemeType.BRUTALIST -> 232.dp
-            else -> 240.dp
-        }
-        val compactMinHeight = when (themeType) {
-            AtolyeThemeType.BRUTALIST -> 196.dp
-            AtolyeThemeType.RETRO_BRASS -> 260.dp
-            else -> 230.dp
-        }
-        val designedLayout = themeType in setOf(
-            AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER,
-            AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST
-        )
-        val displayItems = if (designedLayout) {
-            items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
-        } else items
+        // Dört tema da aynı Brutalist ızgarayı kullanır; yalnızca renkler değişir.
+        val columns = if (maxWidth >= 1200.dp) 3 else 2
+        val itemGap = 10.dp
+        val featuredMinHeight = 232.dp
+        val compactMinHeight = 196.dp
+        val displayItems = items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
             columns = GridCells.Fixed(columns),
@@ -102,12 +75,12 @@ fun PluginGrid(
                 displayItems,
                 key = { it.plugin.metadata.pluginId },
                 span = { item ->
-                    if (designedLayout && item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") GridItemSpan(maxLineSpan)
+                    if (item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") GridItemSpan(maxLineSpan)
                     else GridItemSpan(1)
                 }
             ) { item ->
                 val index = items.indexOf(item)
-                val isFeatured = designedLayout && item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter"
+                val isFeatured = item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter"
                 PluginCard(
                     item = item,
                     onCardClick = { onPluginClick(item) },
@@ -123,7 +96,7 @@ fun PluginGrid(
                     featured = isFeatured
                 )
             }
-            if (themeType == AtolyeThemeType.BRUTALIST && onAddPlugin != null) {
+            if (onAddPlugin != null) {
                 item(key = "brutalist-add-plugin", span = { GridItemSpan(1) }) {
                     AddPluginTile(
                         modifier = Modifier.heightIn(min = compactMinHeight),

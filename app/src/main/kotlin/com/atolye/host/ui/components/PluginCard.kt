@@ -106,7 +106,8 @@ fun PluginCard(
     val plugin = item.plugin
     val metadata = plugin.metadata
     val themeType = LocalAtolyeThemeType.current
-    val isBrutalist = themeType == AtolyeThemeType.BRUTALIST
+    // Dört tema da aynı Brutalist kart yapısını kullanır.
+    val isBrutalist = true
     val isSpeedMeter = metadata.pluginId == SPEED_METER_PLUGIN_ID
     val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, themeType)
     val running = item.runtime.running
@@ -221,13 +222,13 @@ fun PluginCard(
                         ) {
                             SpeedMetric(
                                 label = "İNDİRME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/sn",
+                                value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/s",
                                 color = ink,
                                 modifier = Modifier.weight(1f)
                             )
                             SpeedMetric(
                                 label = "YÜKLEME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/sn",
+                                value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/s",
                                 color = ink,
                                 modifier = Modifier.weight(1f)
                             )
@@ -444,8 +445,8 @@ private fun SpeedMetric(
 }
 
 private fun formatLiveSpeed(bytesPerSecond: Long): String {
-    if (bytesPerSecond <= 0L) return "0 MB/sn"
-    return SpeedMeterFormat.speed(bytesPerSecond, 2).replace("MB/s", "MB/sn")
+    if (bytesPerSecond <= 0L) return "0 MB/s"
+    return SpeedMeterFormat.speed(bytesPerSecond, 0)
 }
 
 @Composable

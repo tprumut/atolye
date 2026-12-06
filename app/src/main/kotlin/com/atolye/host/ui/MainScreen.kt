@@ -171,57 +171,34 @@ fun MainScreen(
         sectionTitle = stringResource(R.string.plugins_title),
         snackbarHostState = snackbarHostState,
         bottomBar = {
-            if (themeType in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
-                val navColors = if (themeType == AtolyeThemeType.BRUTALIST) {
-                    NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.background,
-                        selectedTextColor = MaterialTheme.colorScheme.background,
-                        indicatorColor = MaterialTheme.colorScheme.onBackground,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    NavigationBarItemDefaults.colors()
-                }
-                NavigationBar(
-                    containerColor = if (themeType == AtolyeThemeType.BRUTALIST) {
-                        MaterialTheme.colorScheme.background
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                ) {
-                    NavigationBarItem(
-                        selected = true,
-                        onClick = {},
-                        icon = { Icon(Icons.Default.Apps, contentDescription = null) },
-                        label = { Text("Araçlar") },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = onStoreClick,
-                        icon = { Icon(Icons.Default.StoreIcon, contentDescription = null) },
-                        label = { Text("Mağaza") },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = onSettingsClick,
-                        icon = { Icon(Icons.Default.SettingsIcon, contentDescription = null) },
-                        label = { Text("Ayarlar") },
-                        colors = navColors
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            if (themeType !in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
-                ExtendedFloatingActionButton(
+            val navColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.background,
+                selectedTextColor = MaterialTheme.colorScheme.background,
+                indicatorColor = MaterialTheme.colorScheme.onBackground,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                NavigationBarItem(
+                    selected = true,
+                    onClick = {},
+                    icon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                    label = { Text("Araçlar") },
+                    colors = navColors
+                )
+                NavigationBarItem(
+                    selected = false,
                     onClick = onStoreClick,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.add_plugin)) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    icon = { Icon(Icons.Default.StoreIcon, contentDescription = null) },
+                    label = { Text("Mağaza") },
+                    colors = navColors
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onSettingsClick,
+                    icon = { Icon(Icons.Default.SettingsIcon, contentDescription = null) },
+                    label = { Text("Ayarlar") },
+                    colors = navColors
                 )
             }
         }

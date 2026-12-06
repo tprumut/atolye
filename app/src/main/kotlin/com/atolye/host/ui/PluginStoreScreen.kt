@@ -213,9 +213,7 @@ private fun StorePluginCard(
         accent = accent
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
             Row(

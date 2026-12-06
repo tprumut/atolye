@@ -74,6 +74,16 @@ android {
     }
 }
 
+// Debug APK'yı repo kökünde tek isimle tut: atolye-debug.apk
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    doLast {
+        val apk = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
+        if (apk.exists()) {
+            apk.copyTo(rootProject.file("atolye-debug.apk"), overwrite = true)
+        }
+    }
+}
+
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:contract"))

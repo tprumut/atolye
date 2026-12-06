@@ -33,21 +33,12 @@ class AtolyeApplication : Application() {
         PluginStoreManager(this, BuiltInPlugins.all.map { it.pluginId })
     }
 
-    private val _theme = MutableStateFlow(AtolyeThemeType.KAGIT)
+    private val _theme = MutableStateFlow(AtolyeThemeType.default)
 
     val theme: StateFlow<AtolyeThemeType> = _theme.asStateFlow()
 
-    // Tema geçiş sırası (DYNAMIC hariç, kullanıcı isteği üzerine eklenebilir)
-    private val themeCycleOrder = listOf(
-        AtolyeThemeType.KAGIT,
-        AtolyeThemeType.GECE_ATOLYESI,
-        AtolyeThemeType.BAKIR,
-        AtolyeThemeType.DEVRE_KARTI,
-        AtolyeThemeType.EDITORIAL,
-        AtolyeThemeType.CYBER,
-        AtolyeThemeType.RETRO_BRASS,
-        AtolyeThemeType.BRUTALIST
-    )
+    // Tema geçiş sırası: yalnızca dört seçilebilir tema.
+    private val themeCycleOrder = AtolyeThemeType.selectable
 
     override fun onCreate() {
         super.onCreate()

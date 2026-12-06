@@ -15,9 +15,8 @@ object AtolyeThemeStore {
     fun read(context: Context): AtolyeThemeType {
         val stored = context.applicationContext
             .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_THEME, AtolyeThemeType.KAGIT.name)
-        return runCatching { AtolyeThemeType.valueOf(stored ?: AtolyeThemeType.KAGIT.name) }
-            .getOrDefault(AtolyeThemeType.KAGIT)
+            .getString(KEY_THEME, AtolyeThemeType.default.name)
+        return AtolyeThemeType.fromStored(stored)
     }
 
     fun save(context: Context, themeType: AtolyeThemeType) {

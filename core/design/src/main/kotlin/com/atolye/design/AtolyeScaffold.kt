@@ -195,14 +195,6 @@ fun AtolyeMainScaffold(
                 .padding(paddingValues)
                 .background(containerColor)
         ) {
-            // Yeni konseptlerde düz zemin, klasik temalarda hex atölye deseni.
-            if (themeType !in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
-                AtolyeHexBackground(
-                    modifier = Modifier.matchParentSize(),
-                    tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
-                )
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -226,17 +218,8 @@ fun AtolyeMainScaffold(
                     toggleHiddenText = toggleHiddenText
                 )
 
-                // Bölüm başlığı
-                AtolyeSectionHeader(
-                    title = when (themeType) {
-                        AtolyeThemeType.EDITORIAL -> "KULLANIMA HAZIR"
-                        AtolyeThemeType.CYBER -> "SİSTEM MODÜLLERİ"
-                        AtolyeThemeType.RETRO_BRASS -> "Tezgâhım"
-                        AtolyeThemeType.BRUTALIST -> "TEZGÂH"
-                        else -> sectionTitle
-                    },
-                    count = if (themeType == AtolyeThemeType.BRUTALIST) null else pluginCount
-                )
+                // Bölüm başlığı — dört tema da aynı Brutalist yapıyı kullanır.
+                AtolyeSectionHeader(title = "TEZGÂH")
 
                 // İçerik alanı
                 content(paddingValues)
@@ -248,17 +231,7 @@ fun AtolyeMainScaffold(
             currentTheme = themeType,
             onThemeChange = onThemeChange,
             onDismiss = { showThemePicker = false },
-            themes = listOf(
-                AtolyeThemeType.EDITORIAL to "02 · Editoryal İsviçre",
-                AtolyeThemeType.CYBER to "03 · Neon Siber",
-                AtolyeThemeType.RETRO_BRASS to "04 · Retro Pirinç",
-                AtolyeThemeType.BRUTALIST to "05 · Brutalist Turuncu",
-                AtolyeThemeType.KAGIT to "Kâğıt Atölyesi",
-                AtolyeThemeType.GECE_ATOLYESI to "Gece Atölyesi",
-                AtolyeThemeType.BAKIR to "Bakır Tezgâh",
-                AtolyeThemeType.DEVRE_KARTI to "Devre Kartı",
-                AtolyeThemeType.DYNAMIC to "Dinamik (Sistem)"
-            ),
+            themes = AtolyeThemeType.selectable.map { it to it.displayName },
             selectThemeTitle = "Tasarım seç",
             closeText = "Kapat"
         )
@@ -282,97 +255,7 @@ fun AtolyeMainHeader(
     themeContentDescription: String,
     toggleHiddenText: (Boolean) -> String
 ) {
-    val themeType = LocalAtolyeThemeType.current
-    if (themeType == AtolyeThemeType.BRUTALIST) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = AtolyeSpacing.ScreenHorizontalPadding,
-                    end = AtolyeSpacing.ScreenHorizontalPadding,
-                    top = AtolyeSpacing.HeaderPadding,
-                    bottom = AtolyeSpacing.HeaderVerticalGap
-                )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "ATÖLYE",
-                        fontSize = 54.sp,
-                        lineHeight = 56.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-1.5).sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .width(210.dp)
-                            .height(5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(0.35f)
-                                .height(5.dp)
-                                .background(MaterialTheme.colorScheme.onBackground)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(0.65f)
-                                .height(5.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                    }
-                }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "01 / ARAÇLAR",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (hiddenCount > 0) {
-                            TextButton(onClick = onToggleHidden) {
-                                Text(toggleHiddenText(showHidden), fontSize = 11.sp)
-                            }
-                        }
-                        AtolyeIconButton(
-                            onClick = onThemeClick,
-                            contentDescription = themeContentDescription
-                        ) {
-                            Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                        AtolyeIconButton(
-                            onClick = onRefreshClick,
-                            contentDescription = refreshContentDescription
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-            }
-        }
-        return
-    }
-    val titleSize = when (themeType) {
-        AtolyeThemeType.EDITORIAL -> 34.sp
-        AtolyeThemeType.CYBER -> 36.sp
-        AtolyeThemeType.RETRO_BRASS -> 40.sp
-        AtolyeThemeType.BRUTALIST -> 40.sp
-        else -> 44.sp
-    }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
@@ -380,66 +263,61 @@ fun AtolyeMainHeader(
                 end = AtolyeSpacing.ScreenHorizontalPadding,
                 top = AtolyeSpacing.HeaderPadding,
                 bottom = AtolyeSpacing.HeaderVerticalGap
-            ),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.SpaceBetween
+            )
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg),
-            modifier = Modifier.weight(1f)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            AtolyeAppLogo(size = 54.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = when (themeType) {
-                        AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
-                        AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
-                        else -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                    },
-                    letterSpacing = if (themeType == AtolyeThemeType.BRUTALIST) 1.2.sp else 0.sp,
+                    text = "ATÖLYE",
+                    fontSize = 54.sp,
+                    lineHeight = 56.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-1.5).sp,
                     color = MaterialTheme.colorScheme.onBackground,
-                    lineHeight = (titleSize.value + 2f).sp
+                    maxLines = 1
                 )
-                Text(
-                    text = subtitle,
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
-        ) {
-            if (hiddenCount > 0) {
-                TextButton(onClick = onToggleHidden) {
-                    Text(
-                        toggleHiddenText(showHidden),
-                        fontSize = 12.sp
+                Row(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .width(210.dp)
+                        .height(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(0.35f)
+                            .height(5.dp)
+                            .background(MaterialTheme.colorScheme.onBackground)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(0.65f)
+                            .height(5.dp)
+                            .background(MaterialTheme.colorScheme.primary)
                     )
                 }
             }
-            AtolyeIconButton(
-                onClick = onThemeClick,
-                contentDescription = themeContentDescription
-            ) {
-                Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
-            AtolyeIconButton(
-                onClick = onRefreshClick,
-                contentDescription = refreshContentDescription
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
-            AtolyeIconButton(
-                onClick = onSettingsClick,
-                contentDescription = settingsContentDescription
-            ) {
-                Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hiddenCount > 0) {
+                    TextButton(onClick = onToggleHidden) {
+                        Text(toggleHiddenText(showHidden), fontSize = 11.sp)
+                    }
+                }
+                AtolyeIconButton(
+                    onClick = onThemeClick,
+                    contentDescription = themeContentDescription
+                ) {
+                    Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+                AtolyeIconButton(
+                    onClick = onRefreshClick,
+                    contentDescription = refreshContentDescription
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
@@ -480,17 +358,10 @@ fun AtolyeSectionHeader(
         ) {
             Text(
                 text = title,
-                fontSize = when (LocalAtolyeThemeType.current) {
-                    AtolyeThemeType.EDITORIAL -> 22.sp
-                    AtolyeThemeType.CYBER -> 22.sp
-                    AtolyeThemeType.RETRO_BRASS -> 28.sp
-                    AtolyeThemeType.BRUTALIST -> 26.sp
-                    else -> 30.sp
-                },
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = if (LocalAtolyeThemeType.current == AtolyeThemeType.RETRO_BRASS)
-                    androidx.compose.ui.text.font.FontFamily.Serif else androidx.compose.ui.text.font.FontFamily.SansSerif,
-                letterSpacing = if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) 0.8.sp else 0.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                letterSpacing = 0.8.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (count != null) {

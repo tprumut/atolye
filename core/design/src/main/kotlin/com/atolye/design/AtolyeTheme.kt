@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun AtolyeTheme(
-    themeType: AtolyeThemeType = AtolyeThemeType.KAGIT,
+    themeType: AtolyeThemeType = AtolyeThemeType.default,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -75,11 +75,11 @@ fun AtolyeTheme(
 /**
  * AtolyeColorScheme -> Material3 ColorScheme dönüşümü
  */
-val LocalAtolyeThemeType = staticCompositionLocalOf { AtolyeThemeType.KAGIT }
+val LocalAtolyeThemeType = staticCompositionLocalOf { AtolyeThemeType.default }
 
 @Composable
 private fun AtolyeColorScheme.toMaterial3ColorScheme(): androidx.compose.material3.ColorScheme {
-    val isDark = LocalAtolyeThemeType.current.let { it == AtolyeThemeType.GECE_ATOLYESI || it == AtolyeThemeType.BAKIR || it == AtolyeThemeType.DEVRE_KARTI || it == AtolyeThemeType.CYBER || it == AtolyeThemeType.BRUTALIST }
+    val isDark = LocalAtolyeThemeType.current.let { it == AtolyeThemeType.CYBER || it == AtolyeThemeType.BRUTALIST }
 
     return if (isDark) {
         darkColorScheme(
@@ -163,7 +163,7 @@ fun rememberDynamicColorScheme(configuration: Configuration): androidx.compose.m
  */
 @Composable
 fun rememberAtolyeThemeType(): androidx.compose.runtime.MutableState<AtolyeThemeType> {
-    return remember { mutableStateOf(AtolyeThemeType.KAGIT) }
+    return remember { mutableStateOf(AtolyeThemeType.default) }
 }
 
 @Composable
@@ -173,11 +173,6 @@ fun rememberAtolyeColorScheme(
 ): AtolyeColorScheme {
     return remember(themeType) {
         when (themeType) {
-            AtolyeThemeType.KAGIT -> KagitColorScheme()
-            AtolyeThemeType.GECE_ATOLYESI -> GeceAtolyesiColorScheme()
-            AtolyeThemeType.BAKIR -> BakirColorScheme()
-            AtolyeThemeType.DEVRE_KARTI -> DevreKartiColorScheme()
-            AtolyeThemeType.DYNAMIC -> DynamicColorScheme(null)
             AtolyeThemeType.EDITORIAL -> EditorialColorScheme()
             AtolyeThemeType.CYBER -> CyberColorScheme()
             AtolyeThemeType.RETRO_BRASS -> RetroBrassColorScheme()
@@ -195,17 +190,7 @@ fun AtolyeThemeSelector(
     onThemeChange: (AtolyeThemeType) -> Unit,
     onDismiss: () -> Unit = {}
 ) {
-    val themes = listOf(
-        AtolyeThemeType.KAGIT to "Kâğıt Atölyesi",
-        AtolyeThemeType.GECE_ATOLYESI to "Gece Atölyesi",
-        AtolyeThemeType.BAKIR to "Bakır Tezgah",
-        AtolyeThemeType.DEVRE_KARTI to "Devre Kartı",
-        AtolyeThemeType.DYNAMIC to "Dinamik (Sistem)",
-        AtolyeThemeType.EDITORIAL to "02 · Editoryal İsviçre",
-        AtolyeThemeType.CYBER to "03 · Neon Siber",
-        AtolyeThemeType.RETRO_BRASS to "04 · Retro Pirinç",
-        AtolyeThemeType.BRUTALIST to "05 · Brutalist Turuncu"
-    )
+    val themes = AtolyeThemeType.selectable.map { it to it.displayName }
     val scrollState = rememberScrollState()
 
     AlertDialog(
