@@ -105,6 +105,18 @@ fun MainScreen(
     val error by viewModel.error.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val setupPrefs = remember(context) { context.getSharedPreferences("first_run_permissions", android.content.Context.MODE_PRIVATE) }
+    var showPermissionSetup by remember { mutableStateOf(!setupPrefs.getBoolean("completed", false)) }
+    var accessibilityReady by remember { mutableStateOf(false) }
+    var batteryReady by remember { mutableStateOf(false) }
+    fun refreshPermissionStatus() {
+        val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        accessibilityReady = listOf(
+            "com.toolbox.plugin.autoscroll.AutoScrollAccessibilityService",
+            "com.toolbox.plugin.uykucu.UykucuAccessibilityService"
+        ).all { className -> enabled.contains(className) }
+        batteryReady = context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }
     var showHidden by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<PluginUiItem?>(null) }
     var pendingStartItem by remember { mutableStateOf<PluginUiItem?>(null) }
@@ -112,7 +124,7 @@ fun MainScreen(
     // AtolyeApplication instance for cycleTheme
     val app = context.applicationContext as AtolyeApplication
 
-    OnResume { viewModel.requestStates() }
+    OnResume { viewModel.requestStates(); refreshPermissionStatus() }
 
     LaunchedEffect(error) {
         error?.let { snackbarHostState.showSnackbar(it); viewModel.clearError() }
@@ -247,6 +259,43 @@ fun MainScreen(
             item = item,
             onDismiss = { editItem = null },
             onSave = { keys -> viewModel.setVisibleQuickSettings(item.plugin.metadata.pluginId, keys); editItem = null }
+        )
+    }
+    if (showPermissionSetup) {
+        AlertDialog(
+            onDismissRequest = {
+                showPermissionSetup = false
+                setupPrefs.edit().putBoolean("completed", true).apply()
+            },
+            title = { Text("Hızlı kurulum") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Eklentilerin arka planda güvenilir çalışması için aşağıdaki iki ayarı tamamlayın. Android, bu izinleri sizin yerinize açamaz; her adımda sistem ekranında kendiniz onaylamanız gerekir.")
+                    Text("${if (accessibilityReady) "✓" else "1."} Erişilebilirlik servisleri: ${if (accessibilityReady) "Açık" else "Ayarlar’dan etkinleştirin"}")
+                    Text("${if (batteryReady) "✓" else "2."} Pil kısıtlaması: ${if (batteryReady) "Kaldırılmış" else "İzin verin"}")
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (!accessibilityReady) TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    }) { Text("Erişilebilirliği ayarla") }
+                    if (!batteryReady) TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(Uri.parse("package:${context.packageName}"))) }
+                            .onFailure { openBatteryOptSettings(context) }
+                    }) { Text("Pil iznini ver") }
+                    TextButton(onClick = {
+                        showPermissionSetup = false
+                        setupPrefs.edit().putBoolean("completed", true).apply()
+                    }) { Text("Kurulumu bitir") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showPermissionSetup = false
+                    setupPrefs.edit().putBoolean("completed", true).apply()
+                }) { Text("Şimdi değil") }
+            }
         )
     }
     pendingStartItem?.let { item ->
