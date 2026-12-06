@@ -1,4 +1,9 @@
-# Atölye Design System Improvements
+# Atölye Design System Improvements (Tarihsel Not)
+
+> Bu belge eski klasör yapısına göre yazılmıştır. Güncel yapı için kök dizindeki
+> `README.md` dosyasına bakın (`core/design`, `app`, `plugins/*`).
+
+
 
 ## 📊 Current State Analysis
 

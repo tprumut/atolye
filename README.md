@@ -1,133 +1,144 @@
-# Atölye - Modüler Android Araç Uygulaması
+# Atölye — Modüler Android Araç Uygulaması
 
-Atölye, tüm araçların **tek bir APK** içinde eklenti (plugin) olarak derlendiği bir Android uygulamasıdır. Eklentiler ayrı uygulama değildir; Atölye'nin içinde modül olarak yaşar, kendi arayüzünü ve servislerini kendi paketinde tutar.
+Atölye, tüm araçların **tek bir APK** içinde eklenti (plugin) olarak derlendiği bir Android uygulamasıdır. Eklentiler ayrı uygulama değildir; Atölye'nin içinde modül olarak yaşar ve kendi arayüzünü/servislerini kendi paketinde tutar.
 
-**Design Concept:** Atölye Tezgâhı (Workbench) - Varsayılan tema **Kâğıt** (F6F1E7/FCFAF5), diğer temalar: **Gece Atölyesi**, **Bakır**, **Devre Kartı**. Android 12+ dinamik renk destekli.
-
-## 🏗 Mimari
+## Proje Yapısı
 
 ```
-atölye/
-├── atolye-design/          # Tasarım sistemi (renk, tipografi, şekil, ikon)
-├── toolbox-contract/       # Paylaşılan sözleşme (PluginMetadata, InstalledPlugin)
-├── toolbox-host/           # Ana uygulama (Atölye) - tek APK
-├── toolbox-plugin-base/    # Eklenti altyapısı (PluginProvider, Discovery, Control)
-├── plugin-speedmeter/      # Eklenti: Hız Göstergesi (Camgöbeği) - library
-├── plugin-keepawake/       # Eklenti: Ekranı Açık Tut (Kehribar) - library
-├── plugin-uykucu/          # Eklenti: Uyku Zamanlayıcı - library
-├── plugin-ses-secici/      # Eklenti: Ses Çıkış Seçici - library
-├── plugin-izin-yoneticisi/ # Eklenti: İzin Yöneticisi - library
-└── plugin-auto-scroll/     # Eklenti: Otomatik Kaydırma - library
+Atolye/
+├── app/                        # Ana uygulama (Atölye) — tek APK
+├── core/
+│   ├── design/                 # Tasarım sistemi (renk, tipografi, şekil, ikon, scaffold)
+│   ├── contract/               # Paylaşılan veri sözleşmeleri (PluginMetadata, InstalledPlugin)
+│   └── plugin-base/            # Eklenti altyapısı (PluginProvider, Activity/servis tabanları)
+├── plugins/
+│   ├── speedmeter/             # Hız Göstergesi
+│   ├── keepawake/              # Ekranı Açık Tut
+│   ├── uykucu/                 # Uyku Zamanlayıcı
+│   ├── ses-secici/             # Ses Çıkış Seçici
+│   ├── izin-yoneticisi/        # İzin Yöneticisi (salt okunur)
+│   └── auto-scroll/            # Otomatik Kaydırma
+├── store/
+│   └── catalog.json            # Mağaza kataloğu (GitHub'dan çalışma anında indirilir)
+├── keystore/                   # Kalıcı imza anahtarı
+├── docs/                       # Tarihsel tasarım notları
+├── gradle/                     # Gradle wrapper dosyaları
+├── .github/workflows/          # Otomatik APK release
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── gradlew / gradlew.bat
+└── README.md
 ```
 
-### Eklenti kaydı ve keşfi
+### Katmanların görevleri
 
-- Her eklenti modülü bir `PluginProvider` tanımlar; ad, açıklama, izinler, hızlı ayarlar ve Activity/receiver sınıf adları burada bildirilir.
-- `:toolbox-host` modülü bu modüllere `implementation(project(...))` ile bağımlıdır.
-- `com.atolye.host.plugins.BuiltInPlugins` listesi, APK'ya dahil eklentilerin **tek kayıt noktasıdır**.
-- `PluginDiscovery`, `PackageManager` taraması yapmaz; kayıt listesindeki provider'lar üzerinden `InstalledPlugin` listesi üretir.
-- Açılış ve komutlar aynı paket içindeki açık `ComponentName` ve broadcast kanallarıyla yapılır.
-- Eski `com.toolbox.PLUGIN` keşif intent'i, metadata XML'leri ve harici APK indirme akışı kaldırılmıştır.
+| Katman | Görev |
+|--------|-------|
+| `app` | Uygulama girişi, ekran yönlendirme, mağaza, ana ekran |
+| `core:design` | Ortak Compose tasarım sistemi ve 4 tema |
+| `core:contract` | Modüller arası veri modelleri |
+| `core:plugin-base` | Eklentilerin ortak taban sınıfları ve yardımcıları |
+| `plugins:*` | Her eklentinin kendi UI, servis ve manifesti |
+| `store/catalog.json` | Uygulamanın çalışma anında okuduğu mağaza kataloğu |
 
-## 🎨 Tasarım Sistemi (atolye-design)
+> `store/` bir kod modülü değildir. Uygulama kataloğu
+> `https://raw.githubusercontent.com/tprumut/atolye/master/store/catalog.json`
+> adresinden indirir; bu yüzden klasör kök dizinde ve `store` adıyla kalmalıdır.
 
-| Bileşen | Detay |
-|---------|-------|
-| **Temalar** | Kâğıt (varsayılan), Gece Atölyesi, Bakır, Devre Kartı, Dinamik (Android 12+) |
-| **Yazı Tipleri** | Inter (genel), JetBrains Mono (sayılar/veri) - Variable font, uygulama içinde gömülü |
-| **Köşe Yuvarlaklığı** | 16dp standart (Card, Button, Chip, Dialog) |
-| **Kart Stili** | Gölge yok, ince çerçeve (1dp outlineVariant) |
-| **İkon** | Altıgen yuvalı (uyarlanabilir ikon standardı), ortada delik |
-| **Eklenti Renkleri** | Speed Meter: Camgöbeği (00B5C4), Keep Awake: Kehribar (FFB300) |
+## Temalar
 
-### Renk Paleti - Kâğıt Tema
-- **Zemin**: F6F1E7 | **Kart**: FCFAF5 | **Çerçeve**: DDD5C4
-- **Metin**: 22262E | **İkincil Metin**: 6B6657 | **Vurgu**: 2B4C7E
+Yalnızca 4 tema desteklenir; varsayılan **EDITORIAL**'dır:
 
-## 📱 Eklentiler
+1. `EDITORIAL` — Editoryal İsviçre
+2. `CYBER` — Neon Siber
+3. `RETRO_BRASS` — Retro Pirinç
+4. `BRUTALIST` — Brutalist Turuncu
 
-### 1. Hız Göstergesi (`plugin-speedmeter`) - *Camgöbeği*
-- **Foreground Service** ile dinamik bildirim (saniyede bir güncelleme)
-- **TrafficStats** tabanlı hesaplama
-- **Dinamik bildirim ikonu** - hız metni bitmap üzerine çizilir
-- **Ağ Modu**: Toplam / Sadece Wi-Fi / Sadece Mobil
-- **Birim**: Yalnızca MB/s, tek ondalık (örn. `1,2 MB/s`)
-- **Günlük/Aylık** veri kullanım istatistikleri
-- **Açılışta auto-start** (`RECEIVE_BOOT_COMPLETED`)
-- **Android 13+** bildirim izni yönetimi
+Her tema yalnızca renkleri değil; kart yapısını, yerleşimi, ikonları, başlığı ve alt menüyü de değiştirir.
 
-### 2. Ekranı Açık Tut (`plugin-keepawake`) - *Kehribar*
-- **Overlay pencere** (1x1 px şeffaf) + `FLAG_KEEP_SCREEN_ON`
-- **Quick Settings Tile** - bildirim panelinden toggle
-- **Dört mod**: Manuel, Zamanlı, Süresiz, Uygulama bazlı
-- **Uygulama bazlı mod**: `UsageStatsManager`
-- **Bildirim** ile durdurma aksiyonu
-- **Wake lock** (PARTIAL_WAKE_LOCK) CPU için
+## Eklentiler
 
-### 3. Uykucu (`plugin-uykucu`)
-- Geri sayım zamanlayıcı, bitişte ekran kilitleme
-- Accessibility servisi ve exact alarm desteği
+### 1. Hız Göstergesi (`plugins/speedmeter`)
+- Foreground service ve dinamik bildirim
+- `TrafficStats` tabanlı ölçüm
+- Ağ modu: Toplam / Sadece Wi-Fi / Sadece Mobil
+- Birim her yerde **MB/s**, tek ondalık, `Locale.getDefault()`
+
+### 2. Ekranı Açık Tut (`plugins/keepawake`)
+- Overlay pencere + `FLAG_KEEP_SCREEN_ON`
+- Quick Settings Tile
+- Manuel, Zamanlı, Süresiz ve Uygulama bazlı modlar
+
+### 3. Uykucu (`plugins/uykucu`)
+- Geri sayım zamanlayıcı; bitişte ekran kilitleme
+- Erişilebilirlik servisi ve kesin alarm desteği
 - Bildirim üzerinden uzatma/durdurma
 
-### 4. Ses Seçici (`plugin-ses-secici`)
+### 4. Ses Seçici (`plugins/ses-secici`)
 - Bluetooth / kablolu / USB / hoparlör çıkış seçimi
 - Cihaz bazında ses ve yönlendirme tercihleri
-- Quick Settings Tile desteği
 
-### 5. İzin Yöneticisi (`plugin-izin-yoneticisi`)
-- Salt okunur izin/paket listesi; okunabilir izin ve paket adları
+### 5. İzin Yöneticisi (`plugins/izin-yoneticisi`)
+- **Salt okunur** izin ve paket listesi
 - Kurulu uygulamaların izin durumunu tek ekranda gösterir
 
-### 6. Otomatik Kaydırma (`plugin-auto-scroll`)
+### 6. Otomatik Kaydırma (`plugins/auto-scroll`)
 - X'te Zamanlı 15 sn, Reddit/Instagram'da Sürekli mod
-- Video/reels içermez; yalnızca dokunmatik kaydırma hareketi gönderir
+- Video/reels oynatmaz; yalnızca dokunmatik kaydırma hareketi gönderir
 - Bölünmüş ekranda **Aktif / Sol-Üst / Sağ-Alt** hedef seçimi
-- Kaydırma açıkken sürüklenebilir yüzen durdurma tuşu; kapanınca kendiliğinden kaybolur
+- Kaydırma açıkken sürüklenebilir yüzen durdurma tuşu
 
-## 🛠 Gereksinimler
+## Gereksinimler
 
-- **JDK 17+**
-- **Android SDK** API 34
-- **Gradle wrapper** (projede mevcut)
+- JDK 17+
+- Android SDK API 34
+- Gradle wrapper (projede mevcut)
 
-## 🚀 Derleme ve kurulum
+## Derleme ve Kurulum
 
 ```bash
-# Tek APK (tüm eklentiler dahil)
-./gradlew :toolbox-host:assembleDebug
+# Debug APK (tüm eklentiler dahil)
+./gradlew :app:assembleDebug
 
-# Release (imzalama gerektirir)
-./gradlew :toolbox-host:assembleRelease
+# Release APK
+./gradlew :app:assembleRelease
 ```
 
 APK konumu:
 
 ```
-toolbox-host/build/outputs/apk/debug/toolbox-host-debug.apk
+app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Cihaza kurulum:
+Cihaza USB ADB ile kurulum:
 
 ```bash
-./gradlew :toolbox-host:installDebug
+./gradlew :app:installDebug
+# veya
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> Eklentiler artık ayrı APK olarak derlenmez veya kurulmaz; hepsi yukarıdaki tek APK'nın içindedir.
->
 > Geliştirme, test ve kurulum **USB ADB** ile yapılır; kablosuz ADB kullanılmaz.
 
-## 🔧 Yeni eklenti ekleme
+## Otomatik Release
 
-1. Yeni bir `plugin-*/` kütüphane modülü oluştur (`com.android.library`).
-2. `settings.gradle.kts` içine `include(":plugin-yeni")` ekle.
-3. `:toolbox-host` bağımlılıklarına `implementation(project(":plugin-yeni"))` ekle.
-4. Modülde `PluginProvider` arayüzünü uygulayan bir `object` tanımla; `metadata(context)` içinde adı, açıklamayı, izinleri, kategoriyi ve hızlı ayarları bildir.
-5. Eklenti Activity'si `BasePluginActivity`'den türesin ve `pluginMetadata`'yı provider'dan alsın.
-6. Manifest'e Activity/servis/receiver'ları ekle (harici keşif intent'i veya meta-data gerekmez).
-7. Provider'ı `BuiltInPlugins.all` listesine ekle.
-8. `AtolyeTheme` ve tasarım sistemi bileşenlerini kullanarak arayüzü yaz.
-9. Derle ve test et.
+`master` dalına yapılan her push'ta `.github/workflows/release.yml` çalışır:
 
-## 📝 Lisans
+1. `app/build.gradle.kts` içindeki `versionName` okunur.
+2. Debug APK derlenir.
+3. `v<versionName>` etiketiyle GitHub Release oluşturulur/güncellenir.
 
-GPL-3.0-only - Özgür ve açık kaynak, Google servisleri gerektirmez.
+APK elle dağıtılmaz; sürüm numarası artırılıp push edilmesi yeterlidir.
+
+## Yeni Eklenti Ekleme
+
+1. `plugins/<ad>/` altında yeni bir `com.android.library` modülü oluştur.
+2. `settings.gradle.kts` içine `include(":plugins:<ad>")` ekle.
+3. `app/build.gradle.kts` bağımlılıklarına `implementation(project(":plugins:<ad>"))` ekle.
+4. Modülde `PluginProvider` arayüzünü uygulayan bir `object` tanımla.
+5. Activity'yi `BasePluginActivity`'den türet ve `pluginMetadata` bilgisini provider'dan al.
+6. Manifest'e Activity/servis/receiver kayıtlarını ekle.
+7. Provider'ı `com.atolye.host.plugins.BuiltInPlugins.all` listesine ekle.
+8. `core:design` bileşenlerini kullanarak arayüzü yaz.
+9. Derle ve USB ADB ile test et.

@@ -1,49 +1,28 @@
 plugins {
-    id("com.android.application")
+    id("com.android.library")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
-    namespace = "com.atolye.host"
+    namespace = "com.toolbox.plugin.uykucu"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.atolye.host"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 8
-        versionName = "0.2.0"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
-    // Tüm sürümler (yerel ve GitHub Actions) aynı anahtarla imzalanır.
-    // Böylece yeni APK, eski sürümün üzerine sorunsuz kurulabilir.
-    signingConfigs {
-        create("atolye") {
-            storeFile = rootProject.file("keystore/atolye-release.jks")
-            storePassword = "atolye2026"
-            keyAlias = "atolye"
-            keyPassword = "atolye2026"
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("atolye")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("atolye")
-            isDebuggable = true
-            applicationIdSuffix = ".debug"
         }
     }
 
@@ -75,22 +54,14 @@ android {
 }
 
 dependencies {
-    implementation(project(":atolye-design"))
-    implementation(project(":toolbox-contract"))
-    implementation(project(":toolbox-plugin-base"))
-
-    // Eklentiler ayrı APK değil, Atölye'nin içinde derlenen modüllerdir.
-    implementation(project(":plugin-speedmeter"))
-    implementation(project(":plugin-keepawake"))
-    implementation(project(":plugin-uykucu"))
-    implementation(project(":plugin-ses-secici"))
-    implementation(project(":plugin-izin-yoneticisi"))
-    implementation(project(":plugin-auto-scroll"))
+    implementation(project(":core:design"))
+    implementation(project(":core:contract"))
+    implementation(project(":core:plugin-base"))
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
     implementation("androidx.activity:activity-compose:1.9.0")
 
     implementation(platform("androidx.compose:compose-bom:2024.10.00"))

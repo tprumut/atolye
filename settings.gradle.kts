@@ -16,13 +16,18 @@ dependencyResolutionManagement {
 
 rootProject.name = "Atolye"
 
-include(":atolye-design")
-include(":toolbox-contract")
-include(":toolbox-host")
-include(":toolbox-plugin-base")
-include(":plugin-speedmeter")
-include(":plugin-keepawake")
-include(":plugin-uykucu")
-include(":plugin-ses-secici")
-include(":plugin-izin-yoneticisi")
-include(":plugin-auto-scroll")
+// Uygulama
+include(":app")
+
+// Ortak çekirdek katmanları
+include(":core:design")
+include(":core:contract")
+include(":core:plugin-base")
+
+// Eklentiler (hepsi tek APK içinde derlenir)
+include(":plugins:speedmeter")
+include(":plugins:keepawake")
+include(":plugins:uykucu")
+include(":plugins:ses-secici")
+include(":plugins:izin-yoneticisi")
+include(":plugins:auto-scroll")

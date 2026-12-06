@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.toolbox.plugin.autoscroll"
+    namespace = "com.toolbox.plugin.sessecici"
     compileSdk = 34
 
     defaultConfig {
@@ -30,7 +30,16 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs = listOf(
+            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.material.ExperimentalMaterialApi",
+            "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
+            "-opt-in=androidx.compose.animation.ExperimentalAnimationApi"
+        )
+    }
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE,NOTICE}/*" }
@@ -38,9 +47,9 @@ android {
 }
 
 dependencies {
-    implementation(project(":atolye-design"))
-    implementation(project(":toolbox-contract"))
-    implementation(project(":toolbox-plugin-base"))
+    implementation(project(":core:design"))
+    implementation(project(":core:contract"))
+    implementation(project(":core:plugin-base"))
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")

@@ -12,8 +12,8 @@ import com.toolbox.plugin.uykucu.UykucuPluginProvider
  * Atölye APK'sına dahil edilen eklentilerin tek kayıt noktası.
  *
  * Yeni bir eklenti eklemek için:
- * 1. `plugin-*` kütüphane modülünde bir [PluginProvider] tanımla.
- * 2. Modülü `:toolbox-host` bağımlılığına ekle.
+ * 1. `plugins/<ad>` kütüphane modülünde bir [PluginProvider] tanımla.
+ * 2. Modülü `settings.gradle.kts` ve `:app` bağımlılıklarına ekle.
  * 3. Sağlayıcıyı aşağıdaki listeye ekle.
  *
  * Harici APK keşfi (PackageManager / `com.toolbox.PLUGIN` intent'i) artık

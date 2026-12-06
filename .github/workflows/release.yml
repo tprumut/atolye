@@ -35,7 +35,7 @@ jobs:
       - name: Sürümü oku
         id: version
         run: |
-          VERSION=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' toolbox-host/build.gradle.kts | head -n 1)
+          VERSION=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
           if [ -z "$VERSION" ]; then
             echo "versionName bulunamadı" >&2
             exit 1
@@ -46,11 +46,11 @@ jobs:
       - name: APK derle
         run: |
           chmod +x gradlew
-          ./gradlew :toolbox-host:assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon
 
       - name: APK adlandır
         run: |
-          APK="toolbox-host/build/outputs/apk/debug/toolbox-host-debug.apk"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK" || { echo "APK bulunamadı: $APK" >&2; exit 1; }
           cp "$APK" "atolye-${{ steps.version.outputs.version }}.apk"
           ls -lh "atolye-${{ steps.version.outputs.version }}.apk"

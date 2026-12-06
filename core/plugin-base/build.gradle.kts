@@ -28,7 +28,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":toolbox-contract"))
+    implementation(project(":core:contract"))
 
     implementation("androidx.localbroadcastmanager:localbroadcastmanager:1.1.0")
     implementation("androidx.core:core-ktx:1.13.1")
