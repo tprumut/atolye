@@ -103,7 +103,7 @@ fun AtolyeCard(
         AtolyeCardVariant.Content ->
             Triple(colors.surfaceContainer, colors.outlineVariant, false) to 0.dp
         AtolyeCardVariant.Contrast -> if (themeType == AtolyeThemeType.BRUTALIST) {
-            Triple(colors.onBackground, colors.background, true) to 0.dp
+            Triple(colors.surfaceContainer, colors.outlineVariant, true) to 0.dp
         } else {
             Triple(colors.surfaceContainer, colors.outlineVariant, true) to 0.dp
         }
@@ -135,7 +135,7 @@ fun AtolyeCard(
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
             contentColor = if (variant == AtolyeCardVariant.Contrast && themeType == AtolyeThemeType.BRUTALIST) {
-                colors.background
+                colors.onSurface
             } else {
                 colors.onSurface
             }
@@ -207,7 +207,7 @@ fun AtolyeContentCard(
         AtolyeCardVariant.Secondary -> colors.surfaceContainerLow
         AtolyeCardVariant.Primary -> colors.surfaceContainer
         AtolyeCardVariant.Highlight -> colors.primaryContainer
-        AtolyeCardVariant.Contrast -> if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) colors.onBackground else colors.surfaceContainer
+        AtolyeCardVariant.Contrast -> colors.surfaceContainer
         else -> colors.surface
     }
     val borderColor = when (variant) {

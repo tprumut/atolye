@@ -159,9 +159,9 @@ fun PluginCard(
     ) {
         when {
             isBrutalist && featured && isSpeedMeter -> {
-                val ink = MaterialTheme.colorScheme.background
+                val ink = MaterialTheme.colorScheme.onSurface
                 Text(
-                    text = "İNTERNET HIZI",
+                    text = "●  CANLI AĞ  /  HIZ GÖSTERGESİ",
                     style = AtolyeTextStyles.CaptionBold().copy(color = ink, letterSpacing = 1.2.sp)
                 )
                 Row(
@@ -216,7 +216,7 @@ fun PluginCard(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SpeedMetric(
@@ -234,7 +234,7 @@ fun PluginCard(
                         }
                         Text(
                             text = "Gerçek zamanlı ağ ölçümü",
-                            style = AtolyeTextStyles.Caption().copy(color = ink.copy(alpha = 0.72f))
+                            style = AtolyeTextStyles.CaptionBold().copy(color = ink.copy(alpha = 0.62f), letterSpacing = 0.8.sp)
                         )
                     }
                 }
@@ -413,13 +413,17 @@ private fun SpeedMetric(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF202020))
+            .border(1.dp, Color(0xFF303030), RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = label,
             style = AtolyeTextStyles.CaptionBold().copy(
-                color = color.copy(alpha = 0.72f),
+                color = AtolyeColorTokens.PluginAccentSpeedMeter,
                 fontSize = 10.sp,
                 letterSpacing = 0.7.sp
             ),
@@ -429,7 +433,7 @@ private fun SpeedMetric(
             text = value,
             style = AtolyeTextStyles.MetricMedium().copy(
                 color = color,
-                fontSize = 23.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.Black
             ),
             maxLines = 1,

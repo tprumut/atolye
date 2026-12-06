@@ -508,8 +508,8 @@ private object ConceptColors {
     val RetroInk = Color(0xFF29251E); val RetroMuted = Color(0xFF6C6251); val RetroPrimary = Color(0xFF315A61)
     val RetroPrimaryContainer = Color(0xFFDCE9E5); val RetroSecondary = Color(0xFF8A673B); val RetroTertiary = Color(0xFFB56F2C)
 
-    val BrutalBackground = Color(0xFF111111); val BrutalSurface = Color(0xFF1C1C1C); val BrutalContainer = Color(0xFF242424)
-    val BrutalVariant = Color(0xFF303030); val BrutalOutline = Color(0xFFF1F0EC); val BrutalOutlineVariant = Color(0xFF555555)
+    val BrutalBackground = Color(0xFF090909); val BrutalSurface = Color(0xFF101010); val BrutalContainer = Color(0xFF141414)
+    val BrutalVariant = Color(0xFF1B1B1B); val BrutalOutline = Color(0xFF383838); val BrutalOutlineVariant = Color(0xFF292929)
     val BrutalInk = Color(0xFFF6F4EF); val BrutalMuted = Color(0xFFBBB8B1); val BrutalPrimary = Color(0xFFFF7900)
 }
 
