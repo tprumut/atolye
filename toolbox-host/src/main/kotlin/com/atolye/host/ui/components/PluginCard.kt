@@ -4,6 +4,10 @@ package com.atolye.host.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -41,12 +45,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -81,6 +87,9 @@ import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
 import com.atolye.design.AtolyeThemeType
 import com.atolye.design.LocalAtolyeThemeType
+import androidx.core.content.ContextCompat
+import com.toolbox.plugin.speedmeter.SpeedMeterFormat
+import com.toolbox.plugin.speedmeter.SpeedMeterService
 
 @Composable
 fun PluginCard(
@@ -96,9 +105,13 @@ fun PluginCard(
 ) {
     val plugin = item.plugin
     val metadata = plugin.metadata
-    val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, LocalAtolyeThemeType.current)
+    val themeType = LocalAtolyeThemeType.current
+    val isBrutalist = themeType == AtolyeThemeType.BRUTALIST
+    val isSpeedMeter = metadata.pluginId == SPEED_METER_PLUGIN_ID
+    val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, themeType)
     val running = item.runtime.running
     var menuExpanded by remember { mutableStateOf(false) }
+    val liveSpeeds = rememberSpeedTelemetry(enabled = isBrutalist && featured && isSpeedMeter)
 
     val powerDesc = if (running) stringResource(R.string.power_on_state, metadata.name)
     else stringResource(R.string.power_off_state, metadata.name)
@@ -139,101 +152,341 @@ fun PluginCard(
                     }
                 }
             },
-        variant = AtolyeCardVariant.Primary,
+        variant = if (isBrutalist && featured && isSpeedMeter) AtolyeCardVariant.Contrast else AtolyeCardVariant.Primary,
         accent = accent,
         onClick = onCardClick,
         onLongClick = { menuExpanded = true }
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
-        ) {
-            AtolyePluginIcon(
-                pluginId = metadata.pluginId,
-                size = if (featured) 58.dp else 44.dp,
-                speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
-                keepAwakeColor = AtolyeColorTokens.PluginAccentKeepAwake,
-                audioColor = AtolyeColorTokens.PluginAccentSesSecici,
-                sleepColor = AtolyeColorTokens.PluginAccentUykucu,
-                fallbackColor = accent
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        when {
+            isBrutalist && featured && isSpeedMeter -> {
+                val ink = MaterialTheme.colorScheme.background
                 Text(
-                    text = metadata.name,
-                    style = AtolyeTextStyles.CardTitle().copy(
-                        fontFamily = when (LocalAtolyeThemeType.current) {
-                            AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
-                            AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
-                            else -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                        },
-                        fontSize = if (featured) 21.sp else 17.sp,
-                        letterSpacing = if (LocalAtolyeThemeType.current == AtolyeThemeType.BRUTALIST) 0.5.sp else 0.sp
-                    )
+                    text = "İNTERNET HIZI",
+                    style = AtolyeTextStyles.CaptionBold().copy(color = ink, letterSpacing = 1.2.sp)
                 )
-                AtolyeStatusChip(
-                    running = running,
-                    categoryLabel = categoryLabel(metadata.category)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .width(44.dp) // Sabit genişlik: fillMaxWidth() burada metin kolonunu sıfırlıyor
-            ) {
-                AtolyePowerButton(
-                    running = running,
-                    accent = accent,
-                    contentDescription = powerDesc,
-                    onClick = onPowerClick
-                )
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (item.hidden) stringResource(R.string.card_show) else stringResource(R.string.card_hide)) },
-                        onClick = { menuExpanded = false; onHideToggle() }
-                    )
-                    if (metadata.quickSettings.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.card_edit)) },
-                            onClick = { menuExpanded = false; onEditCard() }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = metadata.name.uppercase(),
+                            style = AtolyeTextStyles.CardTitle().copy(
+                                color = ink,
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 0.4.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (running) "CANLI ÖLÇÜM" else "DURDURULDU",
+                            style = AtolyeTextStyles.CaptionBold().copy(color = accent)
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.plugin_settings)) },
-                        onClick = { menuExpanded = false; onCardClick() }
+                    PluginCardActions(
+                        item = item,
+                        running = running,
+                        accent = accent,
+                        powerDesc = powerDesc,
+                        menuExpanded = menuExpanded,
+                        onMenuExpandedChange = { menuExpanded = it },
+                        onPowerClick = onPowerClick,
+                        onHideToggle = onHideToggle,
+                        onEditCard = onEditCard,
+                        onCardClick = onCardClick
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
+                ) {
+                    AtolyePluginIcon(
+                        pluginId = metadata.pluginId,
+                        size = 92.dp,
+                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
+                        fallbackColor = accent
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SpeedMetric(
+                                label = "İNDİRME",
+                                value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/sn",
+                                color = ink,
+                                modifier = Modifier.weight(1f)
+                            )
+                            SpeedMetric(
+                                label = "YÜKLEME",
+                                value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/sn",
+                                color = ink,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Text(
+                            text = "Gerçek zamanlı ağ ölçümü",
+                            style = AtolyeTextStyles.Caption().copy(color = ink.copy(alpha = 0.72f))
+                        )
+                    }
+                }
             }
-        }
-
-        val runtimeLine = runtimeSummary(item)
-        if (featured && metadata.pluginId == "com.toolbox.plugin.speedmeter" && item.runtime.statusText.isNullOrBlank()) {
-            Text(
-                text = "Ağ hızını canlı izle",
-                style = AtolyeTextStyles.MetricMedium().copy(color = accent)
-            )
-        }
-        Text(
-            text = runtimeLine ?: metadata.description,
-            style = if (runtimeLine != null) AtolyeTextStyles.BodySmall() else AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        val qs = visibleQuickSettings(item)
-        if (qs.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)) {
-                qs.forEach { setting ->
+            isBrutalist -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+                ) {
+                    AtolyePluginIcon(
+                        pluginId = metadata.pluginId,
+                        size = 42.dp,
+                        keepAwakeColor = AtolyeColorTokens.PluginAccentKeepAwake,
+                        audioColor = AtolyeColorTokens.PluginAccentSesSecici,
+                        sleepColor = AtolyeColorTokens.PluginAccentUykucu,
+                        fallbackColor = accent
+                    )
+                    Text(
+                        text = metadata.name,
+                        modifier = Modifier.weight(1f),
+                        style = AtolyeTextStyles.CardTitle().copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.2.sp
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    PluginCardActions(
+                        item = item,
+                        running = running,
+                        accent = accent,
+                        powerDesc = powerDesc,
+                        menuExpanded = menuExpanded,
+                        onMenuExpandedChange = { menuExpanded = it },
+                        onPowerClick = onPowerClick,
+                        onHideToggle = onHideToggle,
+                        onEditCard = onEditCard,
+                        onCardClick = onCardClick
+                    )
+                }
+                val runtimeLine = runtimeSummary(item)
+                Text(
+                    text = runtimeLine ?: metadata.description,
+                    style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                visibleQuickSettings(item).take(1).forEach { setting ->
                     CardQuickSettingRow(
                         setting = setting,
                         currentValue = resolveQuickValue(item, setting),
                         accent = accent,
-                        onChange = { v -> onQuickSettingChange(setting.key, v) }
+                        onChange = { value -> onQuickSettingChange(setting.key, value) }
                     )
+                }
+            }
+            else -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+                ) {
+                    AtolyePluginIcon(
+                        pluginId = metadata.pluginId,
+                        size = if (featured) 58.dp else 44.dp,
+                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
+                        keepAwakeColor = AtolyeColorTokens.PluginAccentKeepAwake,
+                        audioColor = AtolyeColorTokens.PluginAccentSesSecici,
+                        sleepColor = AtolyeColorTokens.PluginAccentUykucu,
+                        fallbackColor = accent
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = metadata.name,
+                            style = AtolyeTextStyles.CardTitle().copy(
+                                fontFamily = when (themeType) {
+                                    AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
+                                    AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
+                                    else -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                                },
+                                fontSize = if (featured) 21.sp else 17.sp,
+                                letterSpacing = 0.sp
+                            )
+                        )
+                        AtolyeStatusChip(
+                            running = running,
+                            categoryLabel = categoryLabel(metadata.category)
+                        )
+                    }
+                    PluginCardActions(
+                        item = item,
+                        running = running,
+                        accent = accent,
+                        powerDesc = powerDesc,
+                        menuExpanded = menuExpanded,
+                        onMenuExpandedChange = { menuExpanded = it },
+                        onPowerClick = onPowerClick,
+                        onHideToggle = onHideToggle,
+                        onEditCard = onEditCard,
+                        onCardClick = onCardClick
+                    )
+                }
+
+                val runtimeLine = runtimeSummary(item)
+                if (featured && isSpeedMeter && item.runtime.statusText.isNullOrBlank()) {
+                    Text(
+                        text = "Ağ hızını canlı izle",
+                        style = AtolyeTextStyles.MetricMedium().copy(color = accent)
+                    )
+                }
+                Text(
+                    text = runtimeLine ?: metadata.description,
+                    style = if (runtimeLine != null) AtolyeTextStyles.BodySmall() else AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val qs = visibleQuickSettings(item)
+                if (qs.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)) {
+                        qs.forEach { setting ->
+                            CardQuickSettingRow(
+                                setting = setting,
+                                currentValue = resolveQuickValue(item, setting),
+                                accent = accent,
+                                onChange = { value -> onQuickSettingChange(setting.key, value) }
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun rememberSpeedTelemetry(enabled: Boolean): Pair<Long, Long> {
+    val context = LocalContext.current
+    var download by remember(enabled) { mutableStateOf(0L) }
+    var upload by remember(enabled) { mutableStateOf(0L) }
+
+    DisposableEffect(context, enabled) {
+        if (!enabled) {
+            onDispose {}
+        } else {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.action != SpeedMeterService.ACTION_SPEED_UPDATE) return
+                    download = intent.getLongExtra(SpeedMeterService.EXTRA_DOWNLOAD_SPEED, 0L)
+                    upload = intent.getLongExtra(SpeedMeterService.EXTRA_UPLOAD_SPEED, 0L)
+                }
+            }
+            val registered = runCatching {
+                ContextCompat.registerReceiver(
+                    context,
+                    receiver,
+                    IntentFilter(SpeedMeterService.ACTION_SPEED_UPDATE),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+            }.isSuccess
+            onDispose {
+                if (registered) runCatching { context.unregisterReceiver(receiver) }
+            }
+        }
+    }
+    return download to upload
+}
+
+@Composable
+private fun SpeedMetric(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            style = AtolyeTextStyles.CaptionBold().copy(
+                color = color.copy(alpha = 0.72f),
+                fontSize = 10.sp,
+                letterSpacing = 0.7.sp
+            ),
+            maxLines = 1
+        )
+        Text(
+            text = value,
+            style = AtolyeTextStyles.MetricMedium().copy(
+                color = color,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Black
+            ),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+private fun formatLiveSpeed(bytesPerSecond: Long): String {
+    if (bytesPerSecond <= 0L) return "0 MB/sn"
+    return SpeedMeterFormat.speed(bytesPerSecond, 2).replace("MB/s", "MB/sn")
+}
+
+@Composable
+private fun PluginCardActions(
+    item: PluginUiItem,
+    running: Boolean,
+    accent: Color,
+    powerDesc: String,
+    menuExpanded: Boolean,
+    onMenuExpandedChange: (Boolean) -> Unit,
+    onPowerClick: () -> Unit,
+    onHideToggle: () -> Unit,
+    onEditCard: () -> Unit,
+    onCardClick: () -> Unit
+) {
+    Box(modifier = Modifier.width(44.dp)) {
+        AtolyePowerButton(
+            running = running,
+            accent = accent,
+            contentDescription = powerDesc,
+            onClick = onPowerClick
+        )
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { onMenuExpandedChange(false) }
+        ) {
+            DropdownMenuItem(
+                text = { Text(if (item.hidden) stringResource(R.string.card_show) else stringResource(R.string.card_hide)) },
+                onClick = { onMenuExpandedChange(false); onHideToggle() }
+            )
+            if (item.plugin.metadata.quickSettings.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.card_edit)) },
+                    onClick = { onMenuExpandedChange(false); onEditCard() }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.plugin_settings)) },
+                onClick = { onMenuExpandedChange(false); onCardClick() }
+            )
+        }
+    }
+}
+
+private const val SPEED_METER_PLUGIN_ID = "com.toolbox.plugin.speedmeter"
 
 /**
  * Kart içinde tek satırlık kompakt hızlı ayar.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,6 +35,9 @@ import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
 import com.atolye.design.AtolyeThemeType
 import com.atolye.design.LocalAtolyeThemeType
+import com.atolye.design.AtolyeCard
+import com.atolye.design.AtolyeCardVariant
+import com.atolye.design.AtolyeTextStyles
 
 @Composable
 fun PluginGrid(
@@ -44,7 +48,8 @@ fun PluginGrid(
     onEditCard: (PluginUiItem) -> Unit,
     onQuickSettingChange: (PluginUiItem, String, String) -> Unit,
     onReorder: ((Int, Int) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddPlugin: (() -> Unit)? = null
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val themeType = LocalAtolyeThemeType.current
@@ -65,10 +70,11 @@ fun PluginGrid(
         val featuredMinHeight = when (themeType) {
             AtolyeThemeType.RETRO_BRASS -> 300.dp
             AtolyeThemeType.CYBER -> 250.dp
+            AtolyeThemeType.BRUTALIST -> 232.dp
             else -> 240.dp
         }
         val compactMinHeight = when (themeType) {
-            AtolyeThemeType.BRUTALIST -> 220.dp
+            AtolyeThemeType.BRUTALIST -> 196.dp
             AtolyeThemeType.RETRO_BRASS -> 260.dp
             else -> 230.dp
         }
@@ -117,6 +123,47 @@ fun PluginGrid(
                     featured = isFeatured
                 )
             }
+            if (themeType == AtolyeThemeType.BRUTALIST && onAddPlugin != null) {
+                item(key = "brutalist-add-plugin", span = { GridItemSpan(1) }) {
+                    AddPluginTile(
+                        modifier = Modifier.heightIn(min = compactMinHeight),
+                        onClick = onAddPlugin
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddPluginTile(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    AtolyeCard(
+        modifier = modifier,
+        variant = AtolyeCardVariant.Outlined,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 150.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
+            )
+            Text(
+                text = "EKLENTİ EKLE",
+                style = AtolyeTextStyles.CaptionBold().copy(letterSpacing = 0.8.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

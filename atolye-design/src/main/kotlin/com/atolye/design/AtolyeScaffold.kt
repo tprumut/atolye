@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -231,10 +232,10 @@ fun AtolyeMainScaffold(
                         AtolyeThemeType.EDITORIAL -> "KULLANIMA HAZIR"
                         AtolyeThemeType.CYBER -> "SİSTEM MODÜLLERİ"
                         AtolyeThemeType.RETRO_BRASS -> "Tezgâhım"
-                        AtolyeThemeType.BRUTALIST -> "01 / ARAÇLAR"
+                        AtolyeThemeType.BRUTALIST -> "TEZGÂH"
                         else -> sectionTitle
                     },
-                    count = pluginCount
+                    count = if (themeType == AtolyeThemeType.BRUTALIST) null else pluginCount
                 )
 
                 // İçerik alanı
@@ -282,6 +283,88 @@ fun AtolyeMainHeader(
     toggleHiddenText: (Boolean) -> String
 ) {
     val themeType = LocalAtolyeThemeType.current
+    if (themeType == AtolyeThemeType.BRUTALIST) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = AtolyeSpacing.ScreenHorizontalPadding,
+                    end = AtolyeSpacing.ScreenHorizontalPadding,
+                    top = AtolyeSpacing.HeaderPadding,
+                    bottom = AtolyeSpacing.HeaderVerticalGap
+                )
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ATÖLYE",
+                        fontSize = 54.sp,
+                        lineHeight = 56.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-1.5).sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1
+                    )
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .width(210.dp)
+                            .height(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(0.35f)
+                                .height(5.dp)
+                                .background(MaterialTheme.colorScheme.onBackground)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(0.65f)
+                                .height(5.dp)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "01 / ARAÇLAR",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (hiddenCount > 0) {
+                            TextButton(onClick = onToggleHidden) {
+                                Text(toggleHiddenText(showHidden), fontSize = 11.sp)
+                            }
+                        }
+                        AtolyeIconButton(
+                            onClick = onThemeClick,
+                            contentDescription = themeContentDescription
+                        ) {
+                            Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        AtolyeIconButton(
+                            onClick = onRefreshClick,
+                            contentDescription = refreshContentDescription
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     val titleSize = when (themeType) {
         AtolyeThemeType.EDITORIAL -> 34.sp
         AtolyeThemeType.CYBER -> 36.sp

@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -159,24 +160,44 @@ fun MainScreen(
         snackbarHostState = snackbarHostState,
         bottomBar = {
             if (themeType in setOf(AtolyeThemeType.EDITORIAL, AtolyeThemeType.CYBER, AtolyeThemeType.RETRO_BRASS, AtolyeThemeType.BRUTALIST)) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                val navColors = if (themeType == AtolyeThemeType.BRUTALIST) {
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.background,
+                        selectedTextColor = MaterialTheme.colorScheme.background,
+                        indicatorColor = MaterialTheme.colorScheme.onBackground,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    NavigationBarItemDefaults.colors()
+                }
+                NavigationBar(
+                    containerColor = if (themeType == AtolyeThemeType.BRUTALIST) {
+                        MaterialTheme.colorScheme.background
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    }
+                ) {
                     NavigationBarItem(
                         selected = true,
                         onClick = {},
                         icon = { Icon(Icons.Default.Apps, contentDescription = null) },
-                        label = { Text("Araçlar") }
+                        label = { Text("Araçlar") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = onStoreClick,
-                        icon = { Icon(Icons.Filled.StoreIcon, contentDescription = null) },
-                        label = { Text("Mağaza") }
+                        icon = { Icon(Icons.Default.StoreIcon, contentDescription = null) },
+                        label = { Text("Mağaza") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = onSettingsClick,
-                        icon = { Icon(Icons.Filled.SettingsIcon, contentDescription = null) },
-                        label = { Text("Ayarlar") }
+                        icon = { Icon(Icons.Default.SettingsIcon, contentDescription = null) },
+                        label = { Text("Ayarlar") },
+                        colors = navColors
                     )
                 }
             }
@@ -208,6 +229,7 @@ fun MainScreen(
                     onEditCard = { editItem = it },
                     onQuickSettingChange = { item, k, v -> viewModel.setQuickSetting(item, k, v) },
                     modifier = Modifier.weight(1f),
+                    onAddPlugin = onStoreClick,
                     onReorder = { fromIndex, toIndex ->
                         // Map visible indices back to full items indices for persistence
                         val visibleToFull = visibleItems.map { fullItems.indexOf(it) }
