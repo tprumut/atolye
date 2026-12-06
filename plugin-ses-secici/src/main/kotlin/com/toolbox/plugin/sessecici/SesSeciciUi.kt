@@ -2,6 +2,7 @@ package com.toolbox.plugin.sessecici
 
 import android.Manifest
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -9,6 +10,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -97,17 +103,22 @@ fun SesSeciciTheme(content: @Composable () -> Unit) {
 fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val pluginId = SesSeciciKeys.PLUGIN_ID
-    val accent = AtolyeColorTokens.PluginAccentSesSecici
-
-    val notifEnabled by settings.observeBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, true).collectAsState()
-    val autoApply by settings.observeBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, true).collectAsState()
-    val experimental by settings.observeBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, false).collectAsState()
 
     var devices by remember { mutableStateOf<List<OutputDeviceUi>>(emptyList()) }
     var currentVolume by remember { mutableIntStateOf(SesSeciciAudio.currentMusicVolume(context)) }
     var refreshTick by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
+    var deviceFilter by remember { mutableIntStateOf(0) }
     val unsupportedMsg = stringResource(R.string.switch_unsupported)
+    val filteredDevices = devices.filter { device ->
+        when (deviceFilter) {
+            1 -> device.typeLabel.contains("bluetooth", ignoreCase = true)
+            2 -> device.typeLabel.contains("kablolu", ignoreCase = true) || device.typeLabel.contains("kulaklık", ignoreCase = true)
+            3 -> device.typeLabel.contains("usb", ignoreCase = true)
+            4 -> device.info.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || device.info.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            else -> true
+        }
+    }
 
     fun refresh() {
         devices = SesSeciciAudio.listOutputDevices(context, settings)
@@ -146,131 +157,63 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
                 )
             }
 
+            item {
+                SesSeciciOverviewCard(
+                    communicationOutput = devices.firstOrNull { it.isCurrent },
+                    currentVolume = currentVolume,
+                    maxVolume = SesSeciciAudio.maxMusicVolume(context),
+                    onVolumeChange = { value ->
+                        currentVolume = value.toInt()
+                        SesSeciciAudio.setMusicVolume(context, value.toInt())
+                    }
+                )
+            }
+            item {
+                SesSeciciVolumeShortcuts(
+                    onSet = { percent ->
+                        val level = (SesSeciciAudio.maxMusicVolume(context) * percent / 100f).toInt()
+                        SesSeciciAudio.setMusicVolume(context, level)
+                        currentVolume = SesSeciciAudio.currentMusicVolume(context)
+                    }
+                )
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(0 to "Tümü", 1 to "Bluetooth", 2 to "Kablolu", 3 to "USB", 4 to "Dahili").forEach { (filter, label) ->
+                        FilterChip(selected = deviceFilter == filter, onClick = { deviceFilter = filter }, label = { Text(label) })
+                    }
+                }
+            }
+
             if (devices.isEmpty()) {
                 item { AtolyeInfoCard(text = stringResource(R.string.no_devices), title = "Bilgi") }
             } else {
-                items(devices, key = { it.key }) { d ->
+                if (filteredDevices.isEmpty()) {
+                    item { AtolyeInfoCard(text = "Bu kategoride bağlı çıkış bulunamadı.", title = "Cihaz yok") }
+                }
+                items(filteredDevices, key = { it.key }) { d ->
                     SesSeciciDeviceCard(
                         device = d,
                         currentVolume = currentVolume,
-                        onVolumeChange = { v ->
-                            currentVolume = v
-                            SesSeciciAudio.setMusicVolume(context, v)
-                            if (d.remember) SesSeciciAudio.saveDeviceVolume(settings, d.key, v, true)
-                        },
                         onRememberChange = { rem ->
                             SesSeciciAudio.saveDeviceVolume(settings, d.key, currentVolume, rem)
                             refresh()
                         },
                         onSelect = {
                             val (ok, _) = SesSeciciAudio.trySwitchOutput(context, d.info)
-                            message = if (ok) null else unsupportedMsg
+                            message = if (ok) "İletişim rotası isteği gönderildi; medya sesinin gerçek yönünü Android belirleyebilir." else unsupportedMsg
                             refresh()
                         }
                     )
                 }
             }
 
-            item { message?.let { Text(it, style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error)) } }
+            item { message?.let { Text(it, style = AtolyeTextStyles.Caption().copy(color = if (it == unsupportedMsg) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)) } }
             item { AtolyeInfoCard(text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.switch_hint_api31) else stringResource(R.string.switch_hint_legacy), title = "İpucu") }
 
-            item {
-                Text(
-                    text = stringResource(R.string.section_app_audio),
-                    style = AtolyeTextStyles.SectionHeader()
-                )
-                Text(
-                    text = stringResource(R.string.section_app_audio_desc),
-                    style = AtolyeTextStyles.Caption()
-                )
-            }
-
-            item {
-                com.atolye.design.AtolyeCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = com.atolye.design.AtolyeCardVariant.Secondary
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AtolyeSpacing.CardPadding),
-                        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
-                            Text(stringResource(R.string.app_audio_experimental), style = AtolyeTextStyles.CardTitle())
-                        }
-                        if (!experimental) {
-                            Text(stringResource(R.string.app_audio_unsupported), style = AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            Text(stringResource(R.string.app_audio_limited), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            AtolyeButton(
-                                onClick = { settings.putBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, true) },
-                                variant = AtolyeButtonVariant.Outlined
-                            ) {
-                                Text("Denemeyi Göster")
-                            }
-                        } else {
-                            val count = try { SesSeciciAudio.audioManager(context).activePlaybackConfigurations.size } catch (_: Throwable) { 0 }
-                            Text(stringResource(R.string.app_audio_limited), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            Text(
-                                if (count > 0) "Algılanan aktif oynatma oturumu: $count (uygulama bazlı ayrı ses seviyesi bu cihazda sistemce desteklenmiyor; çökme önlemek için kontrol devre dışı)." else stringResource(R.string.app_audio_no_apps),
-                                style = AtolyeTextStyles.BodySmall()
-                            )
-                            Text(stringResource(R.string.app_audio_unsupported), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error))
-                        }
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    text = stringResource(R.string.section_settings),
-                    style = AtolyeTextStyles.SectionHeader()
-                )
-                Text(
-                    text = stringResource(R.string.section_settings_desc),
-                    style = AtolyeTextStyles.Caption()
-                )
-            }
-
-            item {
-                AtolyeSettingsSection(title = stringResource(R.string.section_settings)) {
-                    AtolyeSwitchRow(
-                        title = stringResource(R.string.auto_apply_on_connect),
-                        description = stringResource(R.string.auto_apply_on_connect_desc),
-                        checked = autoApply,
-                        onCheckedChange = {
-                            settings.putBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, it)
-                            SesSeciciDeviceService.start(context)
-                        },
-                        accent = accent
-                    )
-                    HorizontalDivider()
-                    AtolyeSwitchRow(
-                        title = stringResource(R.string.notification_enabled),
-                        description = stringResource(R.string.notification_enabled_desc),
-                        checked = notifEnabled,
-                        onCheckedChange = {
-                            settings.putBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, it)
-                            if (it) SesSeciciDeviceService.start(context) else SesSeciciDeviceService.refresh(context)
-                            SesSeciciDeviceService.start(context)
-                        },
-                        accent = accent
-                    )
-                }
-            }
-
-            item { AtolyeReliableWorkCard(
-                modifier = Modifier,
-                isIgnoring = isIgnoringBatteryOpt(context),
-                onOpenBatterySettings = { openBatteryOptSettings(context) },
-                onOpenAppLaunch = { openAppLaunchOrInfo(context) },
-                sectionTitle = stringResource(R.string.battery_optimization_title),
-                batteryStatusPrefix = stringResource(R.string.battery_opt_status),
-                batteryOptGranted = stringResource(R.string.battery_opt_granted),
-                batteryOptNotGranted = stringResource(R.string.battery_opt_not_granted),
-                openBatterySettingsText = stringResource(R.string.open_battery_settings),
-                openAppLaunchText = stringResource(R.string.open_app_launch)
-            )}
         }
     }
 }
@@ -279,7 +222,6 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
 private fun SesSeciciDeviceCard(
     device: OutputDeviceUi,
     currentVolume: Int,
-    onVolumeChange: (Int) -> Unit,
     onRememberChange: (Boolean) -> Unit,
     onSelect: () -> Unit
 ) {
@@ -299,22 +241,18 @@ private fun SesSeciciDeviceCard(
                 Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(device.name, style = AtolyeTextStyles.CardTitle())
-                    Text(device.typeLabel + if (device.isCurrent) " • ${stringResource(R.string.active_output)}" else "", style = AtolyeTextStyles.Caption())
+                    Text(device.typeLabel + if (device.isCurrent) " • İletişim rotası" else "", style = AtolyeTextStyles.Caption())
                 }
                 AtolyeButton(
                     onClick = onSelect,
                     variant = AtolyeButtonVariant.Outlined
-                ) { Text("Seç") }
+                ) { Text(if (device.info.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) "Varsayılana dön" else "Yönlendirmeyi dene") }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ses", style = AtolyeTextStyles.Caption())
-                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
-                Slider(value = currentVolume.toFloat(), onValueChange = { onVolumeChange(it.toInt()) }, valueRange = 0f..device.maxVolume.toFloat(), modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
-                Text("$currentVolume/${device.maxVolume}", style = AtolyeTextStyles.Caption())
-            }
-
+            Text(
+                text = "Hatırlanan medya seviyesi: ${device.savedVolume ?: currentVolume}/${device.maxVolume}",
+                style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.remember_device), style = AtolyeTextStyles.BodySmall())
@@ -326,15 +264,63 @@ private fun SesSeciciDeviceCard(
     }
 }
 
+@Composable
+private fun SesSeciciOverviewCard(
+    communicationOutput: OutputDeviceUi?,
+    currentVolume: Int,
+    maxVolume: Int,
+    onVolumeChange: (Float) -> Unit
+) {
+    com.atolye.design.AtolyeCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = com.atolye.design.AtolyeCardVariant.Highlight,
+        accent = AtolyeColorTokens.PluginAccentSesSecici
+    ) {
+        Column(Modifier.padding(AtolyeSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("SES ROTASI", style = AtolyeTextStyles.CaptionBold().copy(color = AtolyeColorTokens.PluginAccentSesSecici, letterSpacing = 1.sp))
+            Text(
+                text = communicationOutput?.name ?: "Çıkış yönünü Android yönetiyor",
+                style = AtolyeTextStyles.CardTitle()
+            )
+            Text(
+                text = if (communicationOutput != null) "İletişim cihazı seçili · medya çıkışı ayrı olabilir" else "Medya sesi: sistem genelinde",
+                style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(AtolyeShapes.CornerRadiusMedium)).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("SİSTEM MEDYA SESİ", style = AtolyeTextStyles.CaptionBold())
+                    Text("$currentVolume / $maxVolume", style = AtolyeTextStyles.MetricMedium())
+                }
+                Slider(value = currentVolume.toFloat(), onValueChange = onVolumeChange, valueRange = 0f..maxVolume.coerceAtLeast(1).toFloat())
+            }
+        }
+    }
+}
+
+@Composable
+private fun SesSeciciVolumeShortcuts(onSet: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("SES KISAYOLLARI · SİSTEM GENELİ", style = AtolyeTextStyles.CaptionBold().copy(letterSpacing = .7.sp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to "Sessiz", 50 to "%50", 80 to "%80").forEach { (percent, label) ->
+                FilterChip(selected = false, onClick = { onSet(percent) }, label = { Text(label) })
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SesSeciciSettingsScreen(settings: PluginSettingsManager, onBack: () -> Unit) {
     val context = LocalContext.current
     val pluginId = SesSeciciKeys.PLUGIN_ID
     val accent = AtolyeColorTokens.PluginAccentSesSecici
-
     val notifEnabled by settings.observeBoolean(pluginId, SesSeciciKeys.NOTIFICATION_ENABLED, true).collectAsState()
     val autoApply by settings.observeBoolean(pluginId, SesSeciciKeys.AUTO_APPLY_ON_CONNECT, true).collectAsState()
+    val experimental by settings.observeBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, false).collectAsState()
 
     AtolyeScaffold(
         title = stringResource(R.string.sessecici_settings_title),
@@ -368,6 +354,29 @@ fun SesSeciciSettingsScreen(settings: PluginSettingsManager, onBack: () -> Unit)
                         },
                         accent = accent
                     )
+                }
+            }
+
+            item {
+                AtolyeSettingsSection(title = stringResource(R.string.section_app_audio)) {
+                    AtolyeSwitchRow(
+                        title = stringResource(R.string.app_audio_experimental),
+                        description = stringResource(R.string.app_audio_limited),
+                        checked = experimental,
+                        onCheckedChange = { settings.putBoolean(pluginId, SesSeciciKeys.EXPERIMENTAL_APP_AUDIO, it) },
+                        accent = accent
+                    )
+                    Text(
+                        text = stringResource(R.string.app_audio_unsupported),
+                        style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                    if (experimental) {
+                        val activeCount = runCatching { SesSeciciAudio.audioManager(context).activePlaybackConfigurations.size }.getOrDefault(0)
+                        Text(
+                            text = if (activeCount > 0) "Şu an algılanan oynatma oturumu: $activeCount. Uygulama başına ses karıştırma kullanılamıyor." else stringResource(R.string.app_audio_no_apps),
+                            style = AtolyeTextStyles.BodySmall()
+                        )
+                    }
                 }
             }
 

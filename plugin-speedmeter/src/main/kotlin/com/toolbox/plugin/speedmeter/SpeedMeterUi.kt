@@ -12,16 +12,21 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -36,6 +41,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +64,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +96,8 @@ import com.atolye.design.AtolyeButtonVariant
 import com.atolye.design.AtolyeInfoCard
 import com.atolye.design.AtolyeReliableWorkCard
 import com.atolye.design.AtolyeOnResume
+import kotlin.math.ln
+import kotlin.math.min
 
 /** Speed Meter ayar anahtarları. */
 object SpeedMeterKeys {
@@ -117,6 +130,9 @@ fun SpeedMeterScreen(
         .collectAsState()
     val unit by settings
         .observeInt(SpeedMeterKeys.PLUGIN_ID, SpeedMeterKeys.UNIT, 2)
+        .collectAsState()
+    val networkMode by settings
+        .observeInt(SpeedMeterKeys.PLUGIN_ID, SpeedMeterKeys.NETWORK_MODE, 0)
         .collectAsState()
 
     var downloadSpeed by remember { mutableStateOf(0L) }
@@ -204,6 +220,13 @@ fun SpeedMeterScreen(
             }
 
             item {
+                NetworkModeShortcuts(
+                    selected = networkMode,
+                    onSelect = { settings.putInt(SpeedMeterKeys.PLUGIN_ID, SpeedMeterKeys.NETWORK_MODE, it) }
+                )
+            }
+
+            item {
                 UsageStatsCard(
                     usage = usage,
                     unitMode = unit,
@@ -211,9 +234,6 @@ fun SpeedMeterScreen(
                 )
             }
 
-            item {
-                SpeedMeterSettingsSections(settings = settings, onReset = resetStats)
-            }
         }
     }
 }
@@ -385,60 +405,59 @@ fun SpeedControlCard(
     onToggle: () -> Unit
 ) {
     val accent = AtolyeColorTokens.PluginAccentSpeedMeter
-
     com.atolye.design.AtolyeCard(
         modifier = Modifier.fillMaxWidth(),
-        variant = com.atolye.design.AtolyeCardVariant.Highlight
+        variant = com.atolye.design.AtolyeCardVariant.Highlight,
+        accent = accent
     ) {
         Column(
             modifier = Modifier.padding(AtolyeSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetLg),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                SpeedValue(
-                    label = stringResource(R.string.download_speed),
-                    value = SpeedMeterFormat.speed(downloadSpeed, unitMode),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.ArrowDownward,
-                            contentDescription = null,
-                            tint = accent
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("CANLI AĞ", style = AtolyeTextStyles.CaptionBold().copy(color = accent, letterSpacing = 1.1.sp))
+                    Text("Hız göstergesi", style = AtolyeTextStyles.CardTitle())
+                }
+                Surface(
+                    shape = RoundedCornerShape(AtolyeShapes.CornerRadiusFull),
+                    color = if (isRunning) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(7.dp).background(if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(50))
                         )
+                        Spacer(Modifier.width(7.dp))
+                        Text(if (isRunning) "ÇALIŞIYOR" else "DURAKLATILDI", style = AtolyeTextStyles.CaptionBold())
                     }
-                )
-                if (showUpload) {
-                    SpeedValue(
-                        label = stringResource(R.string.upload_speed),
-                        value = SpeedMeterFormat.speed(uploadSpeed, unitMode),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.ArrowUpward,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary
-                            )
-                        }
-                    )
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(AtolyeSpacing.InsetXs))
-                Text(
-                    text = if (isRunning) stringResource(R.string.service_running) else stringResource(R.string.service_stopped),
-                    style = AtolyeTextStyles.Caption().copy(
-                        color = if (isRunning) accent else MaterialTheme.colorScheme.onSurfaceVariant
+            SpeedGauge(downloadSpeed, unitMode, isRunning)
+
+            if (showUpload) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SpeedDirectionTile(
+                        modifier = Modifier.weight(1f),
+                        label = "İNDİRME",
+                        value = SpeedMeterFormat.speed(downloadSpeed, unitMode),
+                        icon = Icons.Default.ArrowDownward,
+                        accent = accent
                     )
-                )
+                    SpeedDirectionTile(
+                        modifier = Modifier.weight(1f),
+                        label = "YÜKLEME",
+                        value = SpeedMeterFormat.speed(uploadSpeed, unitMode),
+                        icon = Icons.Default.ArrowUpward,
+                        accent = MaterialTheme.colorScheme.tertiary
+                    )
+                }
             }
 
             AtolyeButton(
@@ -446,9 +465,93 @@ fun SpeedControlCard(
                 variant = if (isRunning) AtolyeButtonVariant.Destructive else AtolyeButtonVariant.Primary,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (isRunning) stringResource(R.string.stop_service) else stringResource(R.string.service_start),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+                Text(if (isRunning) "ÖLÇÜMÜ DURDUR" else "ÖLÇÜMÜ BAŞLAT", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeedGauge(speedBytesPerSecond: Long, unitMode: Int, active: Boolean) {
+    val accent = AtolyeColorTokens.PluginAccentSpeedMeter
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f)
+    val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f)
+    Box(modifier = Modifier.fillMaxWidth().height(166.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * .83f
+            val radius = min(size.width * .42f, size.height * .82f)
+            val arc = Rect(cx - radius, cy - radius, cx + radius, cy + radius)
+            drawArc(trackColor, 200f, 140f, false, arc.topLeft, arc.size, style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round))
+            val mib = 1024.0 * 1024.0
+            val progress = (ln(1.0 + speedBytesPerSecond.coerceAtLeast(0L) / mib) / ln(101.0)).toFloat().coerceIn(0f, 1f)
+            if (active && progress > 0f) drawArc(accent, 200f, 140f * progress, false, arc.topLeft, arc.size, style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round))
+            for (i in 0..10) {
+                val angle = Math.toRadians(200.0 + i * 14.0)
+                val inner = radius - if (i % 2 == 0) 10.dp.toPx() else 5.dp.toPx()
+                val outer = radius + 2.dp.toPx()
+                drawLine(
+                    color = if (active && i <= (progress * 10).toInt()) accent else tickColor,
+                    start = Offset(cx + inner * kotlin.math.cos(angle).toFloat(), cy + inner * kotlin.math.sin(angle).toFloat()),
+                    end = Offset(cx + outer * kotlin.math.cos(angle).toFloat(), cy + outer * kotlin.math.sin(angle).toFloat()),
+                    strokeWidth = if (i % 2 == 0) 2.dp.toPx() else 1.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(top = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text("İNDİRME HIZI", style = AtolyeTextStyles.CaptionBold().copy(color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp))
+            Text(
+                text = SpeedMeterFormat.speed(speedBytesPerSecond, unitMode),
+                style = AtolyeTextStyles.MetricLarge().copy(fontSize = 30.sp, fontWeight = FontWeight.Black),
+                maxLines = 1
+            )
+            Text("anlık ölçüm · ölçek 0–100 MB/sn", style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+        }
+    }
+}
+
+@Composable
+private fun SpeedDirectionTile(
+    modifier: Modifier,
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: androidx.compose.ui.graphics.Color
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(AtolyeShapes.CornerRadiusMedium),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, style = AtolyeTextStyles.CaptionBold().copy(color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = .6.sp))
+                Text(value, style = AtolyeTextStyles.MetricMedium().copy(fontSize = 17.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetworkModeShortcuts(selected: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("AĞ KAYNAĞI", style = AtolyeTextStyles.SectionHeader())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to "Tümü", 1 to "Wi-Fi", 2 to "Mobil").forEach { (value, label) ->
+                FilterChip(
+                    selected = selected == value,
+                    onClick = { onSelect(value) },
+                    label = { Text(label) }
                 )
             }
         }
