@@ -11,13 +11,16 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,6 +69,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,6 +106,11 @@ import com.atolye.design.AtolyeFilterChip
 import com.atolye.design.AtolyeInfoCard
 import com.atolye.design.AtolyeReliableWorkCard
 import com.atolye.design.AtolyeOnResume
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Keep Awake ayar anahtarları ve mod sabitleri. */
 object KeepAwakeKeys {
@@ -545,19 +560,11 @@ fun KeepAwakeModeSection(
             onClick = { onModeChange(KeepAwakeKeys.MODE_TIMER) }
         )
         if (mode == KeepAwakeKeys.MODE_TIMER) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)
-            ) {
-                listOf(15, 30, 60, 120).forEach { minutes ->
-                    AtolyeFilterChip(
-                        selected = timerDuration == minutes,
-                        onClick = { onTimerChange(minutes) },
-                        label = stringResource(R.string.keepawake_minutes_format, minutes),
-                        accent = accent
-                    )
-                }
-            }
+            KeepAwakeDurationClock(
+                durationMinutes = timerDuration,
+                accent = accent,
+                onDurationChange = onTimerChange
+            )
         }
         HorizontalDivider()
         ModeOptionRow(
@@ -580,6 +587,101 @@ fun KeepAwakeModeSection(
                 null
             }
         )
+    }
+}
+
+/** Two-ring duration dial: hours on the outer ring and minutes on the inner ring. */
+@Composable
+private fun KeepAwakeDurationClock(
+    durationMinutes: Int,
+    accent: androidx.compose.ui.graphics.Color,
+    onDurationChange: (Int) -> Unit
+) {
+    val safeDuration = durationMinutes.coerceIn(1, 11 * 60 + 55)
+    val hour = safeDuration / 60
+    val minute = (safeDuration % 60 / 5) * 5
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+    ) {
+        Text(
+            text = "%02d saat  :  %02d dk".format(hour, minute),
+            style = AtolyeTextStyles.CardTitle().copy(color = accent)
+        )
+        Text(
+            text = "Dış halka: saat   •   İç halka: dakika",
+            style = AtolyeTextStyles.Caption()
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val diameter = maxWidth.coerceAtMost(320.dp)
+            Canvas(
+                modifier = Modifier
+                    .size(diameter)
+                    .aspectRatio(1f)
+                    .pointerInput(hour, minute) {
+                        detectTapGestures { tap ->
+                            val centerX = size.width / 2f
+                            val centerY = size.height / 2f
+                            val dx = tap.x - centerX
+                            val dy = tap.y - centerY
+                            val distance = hypot(dx, dy)
+                            val angle = (Math.toDegrees(atan2(dx, -dy).toDouble()) + 360.0) % 360.0
+                            if (distance > minOf(size.width, size.height) * 0.30f) {
+                                val selectedHour = (angle / 30.0).roundToInt() % 12
+                                onDurationChange((selectedHour * 60 + minute).coerceIn(1, 11 * 60 + 55))
+                            } else {
+                                val selectedMinute = ((angle / 30.0).roundToInt() % 12) * 5
+                                onDurationChange((hour * 60 + selectedMinute).coerceIn(1, 11 * 60 + 55))
+                            }
+                        }
+                    }
+            ) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val scale = size.minDimension
+                val outerRadius = scale * 0.40f
+                val innerRadius = scale * 0.23f
+                drawCircle(surface, outerRadius, center, style = Stroke(width = scale * 0.004f))
+                drawCircle(surface, innerRadius, center, style = Stroke(width = scale * 0.004f))
+
+                val handAngle = Math.toRadians(hour * 30.0 - 90.0)
+                val handEnd = Offset(
+                    center.x + (outerRadius * 0.74f * cos(handAngle)).toFloat(),
+                    center.y + (outerRadius * 0.74f * sin(handAngle)).toFloat()
+                )
+                drawLine(accent, center, handEnd, strokeWidth = scale * 0.012f, cap = StrokeCap.Round)
+                drawCircle(accent, scale * 0.025f, center)
+                drawCircle(accent.copy(alpha = 0.18f), scale * 0.07f, handEnd)
+
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    textAlign = android.graphics.Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                }
+                for (i in 0 until 12) {
+                    val angle = Math.toRadians(i * 30.0 - 90.0)
+                    val hourPoint = Offset(
+                        center.x + (outerRadius * 0.87f * cos(angle)).toFloat(),
+                        center.y + (outerRadius * 0.87f * sin(angle)).toFloat()
+                    )
+                    paint.color = if (i == hour) accent.toArgb() else foreground.toArgb()
+                    paint.textSize = scale * 0.052f
+                    drawContext.canvas.nativeCanvas.drawText(i.toString(), hourPoint.x, hourPoint.y + paint.textSize * 0.34f, paint)
+
+                    val minuteValue = i * 5
+                    val minutePoint = Offset(
+                        center.x + (innerRadius * 0.82f * cos(angle)).toFloat(),
+                        center.y + (innerRadius * 0.82f * sin(angle)).toFloat()
+                    )
+                    paint.color = if (minuteValue == minute) accent.toArgb() else muted.toArgb()
+                    paint.textSize = scale * 0.040f
+                    drawContext.canvas.nativeCanvas.drawText("%02d".format(minuteValue), minutePoint.x, minutePoint.y + paint.textSize * 0.34f, paint)
+                }
+            }
+        }
     }
 }
 

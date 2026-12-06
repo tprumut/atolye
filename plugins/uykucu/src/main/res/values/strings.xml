@@ -13,6 +13,17 @@
     <string name="uykucu_running">Geri sayım sürüyor</string>
     <string name="uykucu_not_running">Hazır</string>
     <string name="uykucu_minutes_short">%1$d dk</string>
+    <string name="uykucu_home_subtitle">Uykuya geçişi tek dokunuşla zamanla</string>
+    <string name="uykucu_ready">ZAMANLAYICI HAZIR</string>
+    <string name="uykucu_home_hint">Bir süre seçin veya kendi sürenizi girin.</string>
+    <string name="uykucu_active_desc">Süre dolunca seçtiğiniz uyku işlemleri uygulanacak.</string>
+    <string name="uykucu_stop_timer">Zamanlayıcıyı Durdur</string>
+    <string name="uykucu_setup_title">Kurulum durumu</string>
+    <string name="uykucu_presets_title">Hızlı başlat</string>
+    <string name="uykucu_presets_desc">Sık kullanılan sürelerden birine dokunarak hemen başlatın.</string>
+    <string name="uykucu_quick_start">%1$d dk başlat</string>
+    <string name="uykucu_behavior_title">Süre bitince</string>
+    <string name="uykucu_preferences_title">Tercihler</string>
 
     <string name="uykucu_channel_name">Uykucu Zamanlayıcı</string>
     <string name="uykucu_channel_desc">Uyku zamanlayıcısı geri sayım ve uyarıları</string>

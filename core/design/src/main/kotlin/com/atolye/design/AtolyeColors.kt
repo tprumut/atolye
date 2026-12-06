@@ -51,8 +51,8 @@ object KagitColors {
     val Shadow = Color(0x1A20364D)
     val Scrim = Color(0x7F000000)
 
-    val PluginSpeedMeter = Color(0xFF00A8B5)
-    val PluginSpeedMeterContainer = Color(0xFFE0F6F8)
+    val PluginSpeedMeter = Color(0xFF007B8A)
+    val PluginSpeedMeterContainer = Color(0xFFE0F2F4)
     val PluginKeepAwake = Color(0xFFF39220)
     val PluginKeepAwakeContainer = Color(0xFFFFE8CC)
     val PluginSesSecici = Color(0xFF5B5FAE)
@@ -104,8 +104,8 @@ object GeceAtolyesiColors {
     val Shadow = Color(0x33000000)
     val Scrim = Color(0xBF000000)
 
-    val PluginSpeedMeter = Color(0xFF4FDDE8)
-    val PluginSpeedMeterContainer = Color(0xFF00484E)
+    val PluginSpeedMeter = Color(0xFF4A9BA8)
+    val PluginSpeedMeterContainer = Color(0xFF1A3A3F)
     val PluginKeepAwake = Color(0xFFFFB45E)
     val PluginKeepAwakeContainer = Color(0xFF5A3200)
     val PluginSesSecici = Color(0xFFB8B9F2)
@@ -157,8 +157,8 @@ object BakirColors {
     val Shadow = Color(0x33000000)
     val Scrim = Color(0xBF000000)
 
-    val PluginSpeedMeter = Color(0xFF4FDDE8)
-    val PluginSpeedMeterContainer = Color(0xFF00484E)
+    val PluginSpeedMeter = Color(0xFF4A9BA8)
+    val PluginSpeedMeterContainer = Color(0xFF1A3A3F)
     val PluginKeepAwake = Color(0xFFF39220)
     val PluginKeepAwakeContainer = Color(0xFF6A3510)
     val PluginSesSecici = Color(0xFFC9B3FF)
@@ -210,8 +210,8 @@ object DevreKartiColors {
     val Shadow = Color(0x3300E676)
     val Scrim = Color(0xBF000000)
 
-    val PluginSpeedMeter = Color(0xFF00E5FF)
-    val PluginSpeedMeterContainer = Color(0xFF003D45)
+    val PluginSpeedMeter = Color(0xFF2DB8A8)
+    val PluginSpeedMeterContainer = Color(0xFF0D3A3D)
     val PluginKeepAwake = Color(0xFFFFC857)
     val PluginKeepAwakeContainer = Color(0xFF4D3600)
     val PluginSesSecici = Color(0xFFB388FF)
@@ -552,7 +552,7 @@ class CyberColorScheme : AtolyeColorScheme by GeceAtolyesiColorScheme() {
     override val primary = ConceptColors.CyberPrimary; override val primaryContainer = ConceptColors.CyberPrimaryContainer
     override val onPrimary = Color(0xFF06151A); override val onPrimaryContainer = ConceptColors.CyberInk
     override val secondary = ConceptColors.CyberSecondary; override val tertiary = ConceptColors.CyberTertiary
-    override val pluginSpeedMeter = ConceptColors.CyberPrimary
+    override val pluginSpeedMeter = Color(0xFF2DB8A8)
 }
 
 class RetroBrassColorScheme : AtolyeColorScheme by KagitColorScheme() {

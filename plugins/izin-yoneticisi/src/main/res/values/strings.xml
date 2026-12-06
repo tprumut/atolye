@@ -31,4 +31,8 @@
 
     <string name="izin_permission_query_title">Tüm uygulamaları görüntüleme</string>
     <string name="izin_permission_query_desc">Cihazdaki uygulamaların izin listelerini okumak için gereklidir.</string>
+    <string name="izin_overview_title">CİHAZINIZDAKİ İZİNLER</string>
+    <string name="izin_overview_count">%1$d uygulama inceleniyor</string>
+    <string name="izin_read_only_note">Durumlar görüntülenir; izin değişiklikleri Android Ayarları’nda yapılır.</string>
+    <string name="izin_manage_app">Uygulama ayarları</string>
 </resources>
