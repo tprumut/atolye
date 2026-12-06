@@ -13,8 +13,8 @@ android {
         applicationId = "com.atolye.host"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.1.5.1"
+        versionCode = 7
+        versionName = "0.1.5.2"
         vectorDrawables {
             useSupportLibrary = true
         }

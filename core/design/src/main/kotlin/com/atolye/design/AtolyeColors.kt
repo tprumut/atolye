@@ -232,7 +232,7 @@ enum class AtolyeThemeType {
             EDITORIAL -> "Mavi Kâğıt"
             CYBER -> "Neon Gece"
             RETRO_BRASS -> "Pirinç Atölye"
-            BRUTALIST -> "Turuncu Tezgâh"
+            BRUTALIST -> "Turuncu Tezgah"
         }
 
     companion object {

@@ -58,6 +58,7 @@ fun PluginGrid(
         val featuredMinHeight = 232.dp
         val compactMinHeight = 196.dp
         val displayItems = items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
+        val movableItems = displayItems.filterNot { it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter" }
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
             columns = columns,
@@ -81,6 +82,7 @@ fun PluginGrid(
             ) { item ->
                 val index = items.indexOf(item)
                 val isFeatured = item.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter"
+                val movableIndex = movableItems.indexOf(item)
                 PluginCard(
                     item = item,
                     onCardClick = { onPluginClick(item) },
@@ -89,8 +91,11 @@ fun PluginGrid(
                     onHideToggle = { onHideToggle(item) },
                     onEditCard = { onEditCard(item) },
                     onQuickSettingChange = { k, v -> onQuickSettingChange(item, k, v) },
-                    onDragStart = onReorder?.let { reorder ->
-                        { reorder(index, index) } // placeholder - actual drag logic in PluginCard
+                    onMoveUp = onReorder?.takeIf { !isFeatured && movableIndex > 0 }?.let { reorder ->
+                        { reorder(index, items.indexOf(movableItems[movableIndex - 1])) }
+                    },
+                    onMoveDown = onReorder?.takeIf { !isFeatured && movableIndex < movableItems.lastIndex }?.let { reorder ->
+                        { reorder(index, items.indexOf(movableItems[movableIndex + 1])) }
                     },
                     // Tüm kartlar aynı yükseklikte. İçerik azsa boş alan korunur.
                     modifier = Modifier.heightIn(min = if (isFeatured) featuredMinHeight else compactMinHeight),

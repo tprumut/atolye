@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -98,7 +97,8 @@ fun PluginCard(
     onHideToggle: () -> Unit,
     onEditCard: () -> Unit,
     onQuickSettingChange: (key: String, value: String) -> Unit,
-    onDragStart: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     featured: Boolean = false
 ) {
@@ -116,42 +116,13 @@ fun PluginCard(
     val powerDesc = if (running) stringResource(R.string.power_on_state, metadata.name)
     else stringResource(R.string.power_off_state, metadata.name)
 
-    val dragState = remember { mutableStateOf(false) }
-    val dragStart = onDragStart
-
     AtolyeCard(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onCardClick,
                 onLongClick = { menuExpanded = true }
-            )
-            .pointerInput(Unit) {
-                // Manual drag detection for reorder
-                var dragStarted = false
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val changes = event.changes
-                        for (change in changes) {
-                            when (change.type) {
-                                androidx.compose.ui.input.pointer.PointerType.Mouse -> {}
-                                else -> {
-                                    if (change.pressed && !dragStarted) {
-                                        dragStarted = true
-                                        dragState.value = true
-                                        dragStart?.invoke()
-                                    } else if (!change.pressed && dragStarted) {
-                                        dragStarted = false
-                                        dragState.value = false
-                                    }
-                                }
-                            }
-                        }
-                        if (event.changes.any { it.type == androidx.compose.ui.input.pointer.PointerType.Mouse }) {}
-                    }
-                }
-            },
+            ),
         variant = if (isBrutalist && featured && isSpeedMeter) AtolyeCardVariant.Contrast else AtolyeCardVariant.Primary,
         accent = accent,
         onClick = onCardClick,
@@ -193,7 +164,9 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onPluginSettingsClick = onPluginSettingsClick
+                        onPluginSettingsClick = onPluginSettingsClick,
+                        onMoveUp = onMoveUp,
+                        onMoveDown = onMoveDown
                     )
                 }
                 LiveSpeedReadout(
@@ -273,7 +246,9 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onPluginSettingsClick = onPluginSettingsClick
+                        onPluginSettingsClick = onPluginSettingsClick,
+                        onMoveUp = onMoveUp,
+                        onMoveDown = onMoveDown
                     )
                 }
                 val runtimeLine = runtimeSummary(item)
@@ -335,7 +310,9 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onPluginSettingsClick = onPluginSettingsClick
+                        onPluginSettingsClick = onPluginSettingsClick,
+                        onMoveUp = onMoveUp,
+                        onMoveDown = onMoveDown
                     )
                 }
 
@@ -715,7 +692,9 @@ private fun PluginCardActions(
     onPowerClick: () -> Unit,
     onHideToggle: () -> Unit,
     onEditCard: () -> Unit,
-    onPluginSettingsClick: () -> Unit
+    onPluginSettingsClick: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?
 ) {
     Box(modifier = Modifier.width(96.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -744,6 +723,18 @@ private fun PluginCardActions(
                 text = { Text(if (item.hidden) stringResource(R.string.card_show) else stringResource(R.string.card_hide)) },
                 onClick = { onMenuExpandedChange(false); onHideToggle() }
             )
+            if (onMoveUp != null) {
+                DropdownMenuItem(
+                    text = { Text("Yukarı taşı") },
+                    onClick = { onMenuExpandedChange(false); onMoveUp() }
+                )
+            }
+            if (onMoveDown != null) {
+                DropdownMenuItem(
+                    text = { Text("Aşağı taşı") },
+                    onClick = { onMenuExpandedChange(false); onMoveDown() }
+                )
+            }
             if (item.plugin.metadata.quickSettings.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.card_edit)) },
