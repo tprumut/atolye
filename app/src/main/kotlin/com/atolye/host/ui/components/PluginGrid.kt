@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
-import com.atolye.design.AtolyeThemeType
-import com.atolye.design.LocalAtolyeThemeType
 import com.atolye.design.AtolyeCard
 import com.atolye.design.AtolyeCardVariant
 import com.atolye.design.AtolyeTextStyles
@@ -43,6 +41,7 @@ import com.atolye.design.AtolyeTextStyles
 fun PluginGrid(
     items: List<PluginUiItem>,
     onPluginClick: (PluginUiItem) -> Unit,
+    onPluginSettingsClick: (PluginUiItem) -> Unit,
     onPowerClick: (PluginUiItem) -> Unit,
     onHideToggle: (PluginUiItem) -> Unit,
     onEditCard: (PluginUiItem) -> Unit,
@@ -53,20 +52,21 @@ fun PluginGrid(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Dört tema da aynı Brutalist ızgarayı kullanır; yalnızca renkler değişir.
-        val columns = if (maxWidth >= 1200.dp) 3 else 2
-        val itemGap = 10.dp
+        // Sabit iki sütun yerine kart için okunabilir bir minimum genişlik kullan.
+        val columns = GridCells.Adaptive(minSize = 148.dp)
+        val itemGap = 12.dp
         val featuredMinHeight = 232.dp
         val compactMinHeight = 196.dp
         val displayItems = items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
-            columns = GridCells.Fixed(columns),
+            columns = columns,
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = 12.dp,
-                // FAB'ın son satırı örtmemesi için alt boşluk.
-                bottom = 96.dp
+                top = 8.dp,
+                // Merkezi Ekle FAB'ı ve alt menünün son satırı örtmemesi için.
+                bottom = 140.dp
             ),
             verticalArrangement = Arrangement.spacedBy(itemGap),
             horizontalArrangement = Arrangement.spacedBy(itemGap)
@@ -84,6 +84,7 @@ fun PluginGrid(
                 PluginCard(
                     item = item,
                     onCardClick = { onPluginClick(item) },
+                    onPluginSettingsClick = { onPluginSettingsClick(item) },
                     onPowerClick = { onPowerClick(item) },
                     onHideToggle = { onHideToggle(item) },
                     onEditCard = { onEditCard(item) },
@@ -137,12 +138,18 @@ private fun AddPluginTile(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
+            Text(
+                text = "Mağazadan seç",
+                style = AtolyeTextStyles.Caption().copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
 
 @Composable
-fun EmptyPluginsState(modifier: Modifier = Modifier) {
+fun EmptyPluginsState(modifier: Modifier = Modifier, onAddPlugin: () -> Unit = {}) {
     Box(
         modifier = modifier.fillMaxSize().padding(24.dp),
         contentAlignment = Alignment.Center
@@ -159,6 +166,18 @@ fun EmptyPluginsState(modifier: Modifier = Modifier) {
             }
             Text(stringResource(R.string.welcome_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(stringResource(R.string.welcome_description), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            androidx.compose.material3.Button(onClick = onAddPlugin) { Text("Mağazayı aç") }
+        }
+    }
+}
+
+@Composable
+fun EmptyRunningState(modifier: Modifier = Modifier, runningCount: Int, onShowAll: () -> Unit) {
+    Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(if (runningCount == 0) "Şu anda çalışan araç yok" else "Çalışan araç bulunamadı", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text("Tüm eklentileri görmek için filtreyi değiştir.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            androidx.compose.material3.TextButton(onClick = onShowAll) { Text("Tümünü göster") }
         }
     }
 }

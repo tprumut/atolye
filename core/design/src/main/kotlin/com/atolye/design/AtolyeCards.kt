@@ -112,13 +112,14 @@ fun AtolyeCard(
     val clickableModifier = modifier
         .fillMaxWidth()
         .let { mod ->
-            if (onClick != null) mod.clickable(onClick = onClick) else mod
-        }
-        .let { mod ->
-            if (onLongClick != null) mod.combinedClickable(
-                onClick = { onClick?.invoke() },
-                onLongClick = { onLongClick?.invoke() }
-            ) else mod
+            when {
+                onLongClick != null -> mod.combinedClickable(
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick
+                )
+                onClick != null -> mod.clickable(onClick = onClick)
+                else -> mod
+            }
         }
 
     Card(

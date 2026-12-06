@@ -2,62 +2,59 @@
 
 package com.atolye.host.ui.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -90,11 +87,13 @@ import com.atolye.design.LocalAtolyeThemeType
 import androidx.core.content.ContextCompat
 import com.toolbox.plugin.speedmeter.SpeedMeterFormat
 import com.toolbox.plugin.speedmeter.SpeedMeterService
+import kotlin.math.max
 
 @Composable
 fun PluginCard(
     item: PluginUiItem,
     onCardClick: () -> Unit,
+    onPluginSettingsClick: () -> Unit,
     onPowerClick: () -> Unit,
     onHideToggle: () -> Unit,
     onEditCard: () -> Unit,
@@ -161,16 +160,13 @@ fun PluginCard(
         when {
             isBrutalist && featured && isSpeedMeter -> {
                 val ink = MaterialTheme.colorScheme.onSurface
-                Text(
-                    text = "●  CANLI AĞ  /  HIZ GÖSTERGESİ",
-                    style = AtolyeTextStyles.CaptionBold().copy(color = ink, letterSpacing = 1.2.sp)
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        LiveStatusLabel(running = running, accent = accent, ink = ink)
                         Text(
                             text = metadata.name.uppercase(),
                             style = AtolyeTextStyles.CardTitle().copy(
@@ -183,8 +179,8 @@ fun PluginCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (running) "CANLI ÖLÇÜM" else "DURDURULDU",
-                            style = AtolyeTextStyles.CaptionBold().copy(color = accent)
+                            text = if (running) "Saniyede bir güncelleniyor" else "Başlatınca canlı ölçüm başlar",
+                            style = AtolyeTextStyles.Caption().copy(color = ink.copy(alpha = 0.62f))
                         )
                     }
                     PluginCardActions(
@@ -197,47 +193,49 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onCardClick = onCardClick
+                        onPluginSettingsClick = onPluginSettingsClick
                     )
                 }
+                LiveSpeedReadout(
+                    downloadBytes = liveSpeeds.download,
+                    uploadBytes = liveSpeeds.upload,
+                    running = running,
+                    accent = accent,
+                    ink = ink,
+                    pluginId = metadata.pluginId
+                )
+                LiveSpeedGraph(
+                    downloadBytes = liveSpeeds.download,
+                    uploadBytes = liveSpeeds.upload,
+                    running = running,
+                    accent = accent,
+                    ink = ink,
+                    updatedAt = liveSpeeds.updatedAt
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
                 ) {
-                    AtolyePluginIcon(
-                        pluginId = metadata.pluginId,
-                        size = 92.dp,
-                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
-                        fallbackColor = accent
+                    SpeedFooterStat(
+                        label = "GÜNLÜK",
+                        value = SpeedMeterFormat.data(liveSpeeds.dailyUsage, 2),
+                        ink = ink,
+                        modifier = Modifier.weight(1f)
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SpeedMetric(
-                                label = "İNDİRME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/s",
-                                color = ink,
-                                modifier = Modifier.weight(1f)
-                            )
-                            SpeedMetric(
-                                label = "YÜKLEME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/s",
-                                color = ink,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Text(
-                            text = "Gerçek zamanlı ağ ölçümü",
-                            style = AtolyeTextStyles.CaptionBold().copy(color = ink.copy(alpha = 0.62f), letterSpacing = 0.8.sp)
+                    SpeedFooterStat(
+                        label = "AYLIK",
+                        value = SpeedMeterFormat.data(liveSpeeds.monthlyUsage, 2),
+                        ink = ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "1 sn",
+                        style = AtolyeTextStyles.CaptionBold().copy(
+                            color = accent,
+                            letterSpacing = 0.8.sp
                         )
-                    }
+                    )
                 }
             }
             isBrutalist -> {
@@ -275,7 +273,7 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onCardClick = onCardClick
+                        onPluginSettingsClick = onPluginSettingsClick
                     )
                 }
                 val runtimeLine = runtimeSummary(item)
@@ -337,7 +335,7 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onCardClick = onCardClick
+                        onPluginSettingsClick = onPluginSettingsClick
                     )
                 }
 
@@ -373,11 +371,18 @@ fun PluginCard(
     }
 }
 
+private data class SpeedTelemetry(
+    val download: Long = 0L,
+    val upload: Long = 0L,
+    val dailyUsage: Long = 0L,
+    val monthlyUsage: Long = 0L,
+    val updatedAt: Long = 0L
+)
+
 @Composable
-private fun rememberSpeedTelemetry(enabled: Boolean): Pair<Long, Long> {
+private fun rememberSpeedTelemetry(enabled: Boolean): SpeedTelemetry {
     val context = LocalContext.current
-    var download by remember(enabled) { mutableStateOf(0L) }
-    var upload by remember(enabled) { mutableStateOf(0L) }
+    var telemetry by remember(enabled) { mutableStateOf(SpeedTelemetry()) }
 
     DisposableEffect(context, enabled) {
         if (!enabled) {
@@ -386,8 +391,13 @@ private fun rememberSpeedTelemetry(enabled: Boolean): Pair<Long, Long> {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     if (intent.action != SpeedMeterService.ACTION_SPEED_UPDATE) return
-                    download = intent.getLongExtra(SpeedMeterService.EXTRA_DOWNLOAD_SPEED, 0L)
-                    upload = intent.getLongExtra(SpeedMeterService.EXTRA_UPLOAD_SPEED, 0L)
+                    telemetry = SpeedTelemetry(
+                        download = intent.getLongExtra(SpeedMeterService.EXTRA_DOWNLOAD_SPEED, 0L),
+                        upload = intent.getLongExtra(SpeedMeterService.EXTRA_UPLOAD_SPEED, 0L),
+                        dailyUsage = intent.getLongExtra(SpeedMeterService.EXTRA_DAILY_USAGE, 0L),
+                        monthlyUsage = intent.getLongExtra(SpeedMeterService.EXTRA_MONTHLY_USAGE, 0L),
+                        updatedAt = System.currentTimeMillis()
+                    )
                 }
             }
             val registered = runCatching {
@@ -403,50 +413,295 @@ private fun rememberSpeedTelemetry(enabled: Boolean): Pair<Long, Long> {
             }
         }
     }
-    return download to upload
+    return telemetry
 }
 
 @Composable
-private fun SpeedMetric(
-    label: String,
-    value: String,
-    color: Color,
-    modifier: Modifier = Modifier
+private fun LiveStatusLabel(
+    running: Boolean,
+    accent: Color,
+    ink: Color
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF202020))
-            .border(1.dp, Color(0xFF303030), RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+    val pulse by rememberInfiniteTransition(label = "speed-live").animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "speed-live-pulse"
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            style = AtolyeTextStyles.CaptionBold().copy(
-                color = AtolyeColorTokens.PluginAccentSpeedMeter,
-                fontSize = 10.sp,
-                letterSpacing = 0.7.sp
-            ),
-            maxLines = 1
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .background(
+                    if (running) accent.copy(alpha = pulse) else ink.copy(alpha = 0.24f),
+                    CircleShape
+                )
         )
         Text(
-            text = value,
-            style = AtolyeTextStyles.MetricMedium().copy(
-                color = color,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Black
-            ),
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
+            text = if (running) "CANLI AĞ" else "DURDU",
+            style = AtolyeTextStyles.CaptionBold().copy(
+                color = if (running) accent else ink.copy(alpha = 0.55f),
+                letterSpacing = 1.1.sp
+            )
+        )
+        Text(
+            text = "/ HIZ GÖSTERGESİ",
+            style = AtolyeTextStyles.CaptionBold().copy(
+                color = ink.copy(alpha = 0.55f),
+                letterSpacing = 0.8.sp
+            )
         )
     }
 }
 
-private fun formatLiveSpeed(bytesPerSecond: Long): String {
-    if (bytesPerSecond <= 0L) return "0 MB/s"
-    return SpeedMeterFormat.speed(bytesPerSecond, 0)
+@Composable
+private fun LiveSpeedReadout(
+    downloadBytes: Long,
+    uploadBytes: Long,
+    running: Boolean,
+    accent: Color,
+    ink: Color,
+    pluginId: String
+) {
+    val download by animateFloatAsState(
+        targetValue = if (running) downloadBytes.toFloat() else 0f,
+        animationSpec = tween(durationMillis = 650),
+        label = "download-speed"
+    )
+    val upload by animateFloatAsState(
+        targetValue = if (running) uploadBytes.toFloat() else 0f,
+        animationSpec = tween(durationMillis = 650),
+        label = "upload-speed"
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "İNDİRME",
+                style = AtolyeTextStyles.CaptionBold().copy(
+                    color = accent,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp
+                )
+            )
+            SpeedNumber(
+                bytesPerSecond = download,
+                running = running,
+                ink = ink,
+                accent = accent
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "YÜKLEME",
+                style = AtolyeTextStyles.CaptionBold().copy(
+                    color = accent.copy(alpha = 0.72f),
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp
+                )
+            )
+            SpeedNumber(
+                bytesPerSecond = upload,
+                running = running,
+                ink = ink.copy(alpha = 0.82f),
+                accent = accent.copy(alpha = 0.72f)
+            )
+        }
+        AtolyePluginIcon(
+            pluginId = pluginId,
+            size = 52.dp,
+            speedColor = accent,
+            fallbackColor = accent
+        )
+    }
+}
+
+@Composable
+private fun SpeedNumber(
+    bytesPerSecond: Float,
+    running: Boolean,
+    ink: Color,
+    accent: Color
+) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = if (running) formatSpeedValue(bytesPerSecond) else "—",
+            style = AtolyeTextStyles.MetricLarge().copy(
+                color = ink,
+                fontSize = 32.sp,
+                lineHeight = 34.sp,
+                fontWeight = FontWeight.Black
+            ),
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = " MB/s",
+            modifier = Modifier.padding(bottom = 5.dp),
+            style = AtolyeTextStyles.CaptionBold().copy(
+                color = accent,
+                fontSize = 9.sp,
+                letterSpacing = 0.4.sp
+            ),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun LiveSpeedGraph(
+    downloadBytes: Long,
+    uploadBytes: Long,
+    running: Boolean,
+    accent: Color,
+    ink: Color,
+    updatedAt: Long
+) {
+    val downloadHistory = remember { mutableStateListOf<Float>().apply { repeat(40) { add(0f) } } }
+    val uploadHistory = remember { mutableStateListOf<Float>().apply { repeat(40) { add(0f) } } }
+
+    LaunchedEffect(updatedAt, running) {
+        if (!running) {
+            for (index in downloadHistory.indices) downloadHistory[index] = 0f
+            for (index in uploadHistory.indices) uploadHistory[index] = 0f
+        } else if (updatedAt > 0L) {
+            downloadHistory.add(downloadBytes / (1024f * 1024f))
+            uploadHistory.add(uploadBytes / (1024f * 1024f))
+            while (downloadHistory.size > 40) downloadHistory.removeAt(0)
+            while (uploadHistory.size > 40) uploadHistory.removeAt(0)
+        }
+    }
+
+    val pulse by rememberInfiniteTransition(label = "speed-graph").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "speed-graph-pulse"
+    )
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+    ) {
+        val gridColor = ink.copy(alpha = 0.10f)
+        for (line in 1..3) {
+            val y = size.height * line / 4f
+            drawLine(
+                color = gridColor,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
+        val downloads = downloadHistory.toList()
+        val uploads = uploadHistory.toList()
+        if (downloads.size < 2) return@Canvas
+
+        val maxValue = max(
+            max(downloads.maxOrNull() ?: 0f, uploads.maxOrNull() ?: 0f),
+            0.5f
+        )
+        fun pointAt(values: List<Float>, index: Int): Offset {
+            val x = size.width * index / (values.size - 1).coerceAtLeast(1)
+            val normalized = (values[index] / maxValue).coerceIn(0f, 1f)
+            val y = size.height - (normalized * size.height * 0.86f) - size.height * 0.07f
+            return Offset(x, y)
+        }
+
+        fun pathFor(values: List<Float>): Path = Path().apply {
+            values.indices.forEach { index ->
+                val point = pointAt(values, index)
+                if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+            }
+        }
+
+        val downloadPath = pathFor(downloads)
+        val fillPath = Path().apply {
+            addPath(downloadPath)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(
+            path = fillPath,
+            brush = Brush.verticalGradient(
+                colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                startY = 0f,
+                endY = size.height
+            )
+        )
+        drawPath(
+            path = pathFor(uploads),
+            color = ink.copy(alpha = 0.38f),
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+        drawPath(
+            path = downloadPath,
+            color = accent,
+            style = Stroke(width = 2.4.dp.toPx())
+        )
+
+        if (running) {
+            val last = pointAt(downloads, downloads.lastIndex)
+            drawCircle(
+                color = accent.copy(alpha = 0.20f * (1f - pulse)),
+                radius = 10.dp.toPx() * (0.6f + pulse),
+                center = last
+            )
+            drawCircle(
+                color = accent,
+                radius = 2.5.dp.toPx(),
+                center = last
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpeedFooterStat(
+    label: String,
+    value: String,
+    ink: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = AtolyeTextStyles.CaptionBold().copy(
+                color = ink.copy(alpha = 0.52f),
+                fontSize = 9.sp,
+                letterSpacing = 0.8.sp
+            )
+        )
+        Text(
+            text = value,
+            style = AtolyeTextStyles.MetricSmall().copy(
+                color = ink,
+                fontSize = 12.sp
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun formatSpeedValue(bytesPerSecond: Float): String {
+    val bytes = bytesPerSecond.coerceAtLeast(0f).toLong()
+    return SpeedMeterFormat.speed(bytes, 2).substringBefore(' ')
 }
 
 @Composable
@@ -460,15 +715,27 @@ private fun PluginCardActions(
     onPowerClick: () -> Unit,
     onHideToggle: () -> Unit,
     onEditCard: () -> Unit,
-    onCardClick: () -> Unit
+    onPluginSettingsClick: () -> Unit
 ) {
-    Box(modifier = Modifier.width(44.dp)) {
-        AtolyePowerButton(
-            running = running,
-            accent = accent,
-            contentDescription = powerDesc,
-            onClick = onPowerClick
-        )
+    Box(modifier = Modifier.width(96.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AtolyePowerButton(
+                running = running,
+                accent = accent,
+                contentDescription = powerDesc,
+                onClick = onPowerClick
+            )
+            IconButton(
+                onClick = { onMenuExpandedChange(true) },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = "${item.plugin.metadata.name} eklenti işlemleri",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { onMenuExpandedChange(false) }
@@ -485,7 +752,7 @@ private fun PluginCardActions(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.plugin_settings)) },
-                onClick = { onMenuExpandedChange(false); onCardClick() }
+                onClick = { onMenuExpandedChange(false); onPluginSettingsClick() }
             )
         }
     }

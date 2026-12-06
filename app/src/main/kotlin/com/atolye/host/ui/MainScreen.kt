@@ -17,17 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Store as StoreIcon
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +92,7 @@ fun MainScreen(
     themeType: AtolyeThemeType,
     onThemeChange: (AtolyeThemeType) -> Unit,
     onPluginClick: (PluginUiItem) -> Unit,
+    onPluginSettingsClick: (PluginUiItem) -> Unit,
     onSettingsClick: () -> Unit,
     onStoreClick: () -> Unit,
     viewModel: MainViewModel = viewModel()
@@ -118,6 +116,7 @@ fun MainScreen(
         batteryReady = context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
     }
     var showHidden by remember { mutableStateOf(false) }
+    var runningOnly by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<PluginUiItem?>(null) }
     var pendingStartItem by remember { mutableStateOf<PluginUiItem?>(null) }
 
@@ -130,7 +129,9 @@ fun MainScreen(
         error?.let { snackbarHostState.showSnackbar(it); viewModel.clearError() }
     }
 
-    val visibleItems = if (showHidden) items else items.filter { !it.hidden }
+    val eligibleItems = if (showHidden) items else items.filter { !it.hidden }
+    val visibleItems = if (runningOnly) eligibleItems.filter { it.runtime.running } else eligibleItems
+    val runningCount = items.count { it.runtime.running && !it.hidden }
     val hiddenCount = items.count { it.hidden }
     // Full list including hidden items for reorder mapping
     val fullItems = items
@@ -162,7 +163,7 @@ fun MainScreen(
         hiddenCount = hiddenCount,
         showHidden = showHidden,
         onToggleHidden = { showHidden = !showHidden },
-        title = stringResource(R.string.app_name),
+        title = stringResource(R.string.home_title),
         subtitle = stringResource(R.string.plugins_subtitle),
         refreshContentDescription = stringResource(R.string.refresh),
         settingsContentDescription = stringResource(R.string.open_settings),
@@ -170,6 +171,16 @@ fun MainScreen(
         toggleHiddenText = { hidden -> if (hidden) hideHiddenText else showHiddenText },
         sectionTitle = stringResource(R.string.plugins_title),
         snackbarHostState = snackbarHostState,
+        fabPosition = FabPosition.Center,
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onStoreClick,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.fab_add)) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        },
         bottomBar = {
             val navColors = NavigationBarItemDefaults.colors(
                 selectedIconColor = MaterialTheme.colorScheme.background,
@@ -183,14 +194,7 @@ fun MainScreen(
                     selected = true,
                     onClick = {},
                     icon = { Icon(Icons.Default.Apps, contentDescription = null) },
-                    label = { Text("Araçlar") },
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onStoreClick,
-                    icon = { Icon(Icons.Default.StoreIcon, contentDescription = null) },
-                    label = { Text("Mağaza") },
+                    label = { Text(stringResource(R.string.home_title)) },
                     colors = navColors
                 )
                 NavigationBarItem(
@@ -207,12 +211,30 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                com.atolye.design.AtolyeFilterChip(
+                    selected = !runningOnly,
+                    onClick = { runningOnly = false },
+                    label = "Tümü"
+                )
+                com.atolye.design.AtolyeFilterChip(
+                    selected = runningOnly,
+                    onClick = { runningOnly = true },
+                    label = "Çalışanlar ($runningCount)"
+                )
+            }
             when {
                 isLoading && items.isEmpty() -> LoadingGrid(modifier = Modifier.weight(1f))
-                items.isEmpty() -> EmptyPluginsState(modifier = Modifier.weight(1f))
+                items.isEmpty() -> EmptyPluginsState(modifier = Modifier.weight(1f), onAddPlugin = onStoreClick)
+                visibleItems.isEmpty() -> EmptyRunningState(modifier = Modifier.weight(1f), runningCount = runningCount, onShowAll = { runningOnly = false })
                 else -> PluginGrid(
                     items = visibleItems,
                     onPluginClick = onPluginClick,
+                    onPluginSettingsClick = onPluginSettingsClick,
                     onPowerClick = { tryTogglePower(it) },
                     onHideToggle = { viewModel.setPluginHidden(it.plugin.metadata.pluginId, !it.hidden) },
                     onEditCard = { editItem = it },
@@ -301,6 +323,19 @@ fun MainScreen(
 }
 
 /** Kart düzenleme dialog - hızlı ayar seçimi */
+@Composable
+private fun EmptyRunningState(modifier: Modifier = Modifier, runningCount: Int, onShowAll: () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Şu anda çalışan eklenti yok", style = MaterialTheme.typography.titleMedium)
+        Text("Toplam çalışan eklenti: $runningCount", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onShowAll) { Text("Tüm eklentileri göster") }
+    }
+}
+
 @Composable
 fun EditCardDialog(item: PluginUiItem, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
     val all = item.plugin.metadata.quickSettings

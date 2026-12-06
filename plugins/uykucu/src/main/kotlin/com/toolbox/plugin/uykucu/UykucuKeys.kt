@@ -9,6 +9,7 @@ object UykucuKeys {
     const val TIMER_RUNNING = "timer_running"
     const val TIMER_END_TIME = "timer_end_time"
     const val LAST_DURATION_MINUTES = "last_duration_minutes"
+    const val TIMER_DURATION_MINUTES = "timer_duration_minutes"
     const val WARNING_SHOWN = "warning_shown"
 
     const val CLOSE_APPS_ENABLED = "close_apps_enabled"

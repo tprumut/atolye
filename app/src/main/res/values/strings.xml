@@ -1,10 +1,11 @@
 <resources>
     <string name="app_name">Atölye</string>
+    <string name="home_title">Tezgah</string>
     <string name="app_tagline">Araçlarını tek yerde topla</string>
 
     <!-- Main screen -->
     <string name="plugins_title">Eklentiler</string>
-    <string name="plugins_subtitle">Kurulu araçların ve durumları</string>
+    <string name="plugins_subtitle">Araçlar ve anlık durumları</string>
     <string name="installed_plugins_count">%1$d eklenti</string>
     <string name="welcome_title">Atölyeye hoş geldin</string>
     <string name="welcome_description">Atölye, küçük ve odaklı araçları tek bir yerden yönetmeni sağlar. Başlamak için bir eklenti kur.</string>
@@ -15,6 +16,7 @@
     <string name="discover_plugins">Eklenti kur</string>
     <string name="browse_plugins">Eklentilere göz at</string>
     <string name="add_plugin">Eklenti ekle</string>
+    <string name="fab_add">Ekle</string>
     <string name="add_plugin_desc">Yeni bir eklenti kur</string>
     <string name="add_plugin_desc_short">Ayrı APK olarak yükle</string>
     <string name="add_plugin_dialog_title">Eklenti nasıl kurulur?</string>

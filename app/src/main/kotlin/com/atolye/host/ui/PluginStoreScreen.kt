@@ -1,6 +1,11 @@
 package com.atolye.host.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,15 +71,15 @@ fun PluginStoreScreen(
     onRefresh: () -> Unit,
     onInstall: (StoreUiItem) -> Unit,
     onUninstall: (StoreUiItem) -> Unit,
+    onManageInstalled: () -> Unit = {}
 ) {
     var pendingUninstall by remember { mutableStateOf<StoreUiItem?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("Tümü") }
+    val categories = listOf("Tümü", "Araçlar", "Ağ", "Ekran", "Sistem", "Medya")
 
-    // Mağaza her açıldığında GitHub kataloğunu tazele.
+    // Tek bir açılışta tek bir katalog yenilemesi yapılır.
     LaunchedEffect(Unit) { onRefresh() }
-    LaunchedEffect(error) {
-        error?.let { snackbarHostState.showSnackbar(it) }
-    }
 
     AtolyeScaffold(
         title = stringResource(R.string.store_screen_title),
@@ -82,98 +87,97 @@ fun PluginStoreScreen(
         showBackButton = true,
         onBack = onBack,
         actions = {
-            AtolyeIconButton(
-                onClick = onRefresh,
-                contentDescription = stringResource(R.string.store_refresh)
-            ) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+            AtolyeIconButton(onClick = onRefresh, contentDescription = stringResource(R.string.store_refresh)) {
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         },
-        snackbarHostState = snackbarHostState,
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
+        Box(Modifier.fillMaxSize().padding(paddingValues).background(MaterialTheme.colorScheme.background)) {
             if (isLoading && items.isEmpty()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            } else {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(AtolyeSpacing.ScreenPadding),
+                    Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    Text("Eklenti kataloğu yükleniyor…", style = MaterialTheme.typography.bodyLarge)
+                    Text("Bu ekran yükleme boyunca boş bırakılmaz.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                val filtered = items.filter { item ->
+                    val matchesQuery = query.isBlank() || item.name.contains(query, true) || item.description.contains(query, true)
+                    val matchesCategory = selectedCategory == "Tümü" || categoryLabel(item.category) == selectedCategory
+                    matchesQuery && matchesCategory
+                }
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AtolyeSpacing.ScreenPadding),
                     verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.SectionGap)
                 ) {
-                    Text(
-                        text = stringResource(R.string.store_intro),
-                        style = AtolyeTextStyles.BodyMedium().copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                    Text(
-                        text = stringResource(R.string.store_source),
-                        style = AtolyeTextStyles.Caption().copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-
-                    if (items.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.store_empty),
-                            style = AtolyeTextStyles.BodyMedium().copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    } else {
-                        val installed = items.filter { it.installed }
-                        val available = items.filterNot { it.installed }
-
-                        if (installed.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.store_installed_section),
-                                style = AtolyeTextStyles.CaptionBold()
-                            )
-                            installed.forEach { item ->
-                                StorePluginCard(
-                                    item = item,
-                                    onToggle = { pendingUninstall = item }
-                                )
-                            }
-                        }
-
-                        if (available.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.store_available_section),
-                                style = AtolyeTextStyles.CaptionBold()
-                            )
-                            available.forEach { item ->
-                                StorePluginCard(
-                                    item = item,
-                                    onToggle = { onInstall(item) }
-                                )
-                            }
+                    if (!error.isNullOrBlank() && items.isNotEmpty()) {
+                        AtolyeCard(variant = AtolyeCardVariant.Secondary) {
+                            Text("Katalog yenilenemedi", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                            Text(error, style = AtolyeTextStyles.BodySmall().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            AtolyeButton(onClick = onRefresh, variant = AtolyeButtonVariant.Outlined) { Text("Tekrar dene") }
                         }
                     }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Eklenti ara") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        categories.forEach { label ->
+                            com.atolye.design.AtolyeFilterChip(
+                                selected = selectedCategory == label,
+                                onClick = { selectedCategory = label },
+                                label = label
+                            )
+                        }
+                    }
+
+                    if (items.isEmpty()) {
+                        if (error.isNullOrBlank()) {
+                            EmptyStoreState(
+                                title = "Mağazada eklenti bulunamadı",
+                                message = "Daha sonra yeniden kontrol edebilirsin.",
+                                onRetry = onRefresh,
+                                onManage = onManageInstalled
+                            )
+                        } else {
+                            EmptyStoreState(
+                                title = "Mağaza şu an yüklenemedi",
+                                message = "${error} Yüklü eklentilerin etkilenmedi.",
+                                onRetry = onRefresh,
+                                onManage = onManageInstalled
+                            )
+                        }
+                    } else if (filtered.isEmpty()) {
+                        Text("Bu arama veya kategori için eklenti bulunamadı.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { query = ""; selectedCategory = "Tümü" }) { Text("Filtreleri temizle") }
+                    } else {
+                        val installed = filtered.filter { it.installed }
+                        val available = filtered.filterNot { it.installed }
+                        if (installed.isNotEmpty()) {
+                            Text(stringResource(R.string.store_installed_section), style = AtolyeTextStyles.CaptionBold())
+                            installed.forEach { item -> StorePluginCard(item) { pendingUninstall = item } }
+                        }
+                        if (available.isNotEmpty()) {
+                            Text(stringResource(R.string.store_available_section), style = AtolyeTextStyles.CaptionBold())
+                            available.forEach { item -> StorePluginCard(item) { onInstall(item) } }
+                        }
+                    }
+                    Text(stringResource(R.string.store_source), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
-
             if (isLoading && items.isNotEmpty()) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter),
-                    color = MaterialTheme.colorScheme.primary
-                )
+                LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter), color = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -183,21 +187,27 @@ fun PluginStoreScreen(
             onDismissRequest = { pendingUninstall = null },
             title = { Text(stringResource(R.string.card_delete_title)) },
             text = { Text(stringResource(R.string.store_uninstall_message, item.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingUninstall = null
-                    onUninstall(item)
-                }) {
-                    Text(stringResource(R.string.store_uninstall))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingUninstall = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            confirmButton = { TextButton(onClick = { pendingUninstall = null; onUninstall(item) }) { Text(stringResource(R.string.store_uninstall)) } },
+            dismissButton = { TextButton(onClick = { pendingUninstall = null }) { Text(stringResource(R.string.cancel)) } },
             shape = RectangleShape
         )
+    }
+}
+
+@Composable
+private fun EmptyStoreState(title: String, message: String, onRetry: () -> Unit, onManage: () -> Unit) {
+    AtolyeCard(variant = AtolyeCardVariant.Secondary) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AtolyeButton(onClick = onRetry, variant = AtolyeButtonVariant.Primary) { Text("Tekrar dene") }
+            TextButton(onClick = onManage) { Text("Yüklü eklentileri yönet") }
+        }
     }
 }
 

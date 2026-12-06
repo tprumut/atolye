@@ -151,6 +151,7 @@ class UykucuTimerService : Service() {
         val durMin = minutes.coerceIn(1, 24 * 60)
         endTimeMs = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(durMin.toLong())
         isRunning = true
+        settings.putInt(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_DURATION_MINUTES, durMin)
         persistState(true)
         rememberDurationIfNeeded(durMin)
         acquireWakeLock()
@@ -212,6 +213,11 @@ class UykucuTimerService : Service() {
         val now = System.currentTimeMillis()
         val base = maxOf(endTimeMs, now)
         endTimeMs = base + TimeUnit.MINUTES.toMillis(5)
+        settings.putInt(
+            UykucuKeys.PLUGIN_ID,
+            UykucuKeys.TIMER_DURATION_MINUTES,
+            settings.getInt(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_DURATION_MINUTES, UykucuKeys.DEFAULT_DURATION_MINUTES) + 5
+        )
         settings.putLong(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_END_TIME, endTimeMs)
         settings.putBoolean(UykucuKeys.PLUGIN_ID, UykucuKeys.WARNING_SHOWN, false)
         cancelWarningNotification()
@@ -509,6 +515,7 @@ class UykucuTimerService : Service() {
     private fun persistState(running: Boolean) {
         settings.putBoolean(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_RUNNING, running)
         settings.putLong(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_END_TIME, if (running) endTimeMs else 0L)
+        if (!running) settings.putInt(UykucuKeys.PLUGIN_ID, UykucuKeys.TIMER_DURATION_MINUTES, 0)
     }
 
     private fun rememberDurationIfNeeded(minutes: Int) {

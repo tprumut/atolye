@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -160,6 +161,7 @@ fun SesSeciciScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit)
             item {
                 SesSeciciOverviewCard(
                     communicationOutput = devices.firstOrNull { it.isCurrent },
+                    deviceCount = devices.size,
                     currentVolume = currentVolume,
                     maxVolume = SesSeciciAudio.maxMusicVolume(context),
                     onVolumeChange = { value ->
@@ -227,21 +229,21 @@ private fun SesSeciciDeviceCard(
 ) {
     val accent = AtolyeColorTokens.PluginAccentSesSecici
 
-    com.atolye.design.AtolyeCard(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        variant = com.atolye.design.AtolyeCardVariant.Primary,
-        accent = accent
+        color = Color(0xFF29282D),
+        shape = RoundedCornerShape(22.dp)
     ) {
         Column(
             modifier = Modifier.padding(AtolyeSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF83BFFF))
                 Spacer(Modifier.width(AtolyeSpacing.IconTextGap))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(device.name, style = AtolyeTextStyles.CardTitle())
-                    Text(device.typeLabel + if (device.isCurrent) " • İletişim rotası" else "", style = AtolyeTextStyles.Caption())
+                    Text(device.name, style = AtolyeTextStyles.CardTitle().copy(color = Color(0xFFF4F2F7)))
+                    Text(device.typeLabel + if (device.isCurrent) " • İletişim rotası" else "", style = AtolyeTextStyles.Caption().copy(color = Color(0xFFB9B7C0)))
                 }
                 AtolyeButton(
                     onClick = onSelect,
@@ -250,13 +252,13 @@ private fun SesSeciciDeviceCard(
             }
 
             Text(
-                text = "Hatırlanan medya seviyesi: ${device.savedVolume ?: currentVolume}/${device.maxVolume}",
-                style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                text = "Hatırlanan sistem medya seviyesi: ${device.savedVolume ?: currentVolume}/${device.maxVolume}",
+                style = AtolyeTextStyles.Caption().copy(color = Color(0xFFB9B7C0))
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.remember_device), style = AtolyeTextStyles.BodySmall())
-                    Text(stringResource(R.string.remember_device_desc), style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text(stringResource(R.string.remember_device), style = AtolyeTextStyles.BodySmall().copy(color = Color(0xFFF4F2F7)))
+                    Text(stringResource(R.string.remember_device_desc), style = AtolyeTextStyles.Caption().copy(color = Color(0xFFB9B7C0)))
                 }
                 Switch(checked = device.remember, onCheckedChange = onRememberChange)
             }
@@ -267,34 +269,48 @@ private fun SesSeciciDeviceCard(
 @Composable
 private fun SesSeciciOverviewCard(
     communicationOutput: OutputDeviceUi?,
+    deviceCount: Int,
     currentVolume: Int,
     maxVolume: Int,
     onVolumeChange: (Float) -> Unit
 ) {
-    com.atolye.design.AtolyeCard(
-        modifier = Modifier.fillMaxWidth(),
-        variant = com.atolye.design.AtolyeCardVariant.Highlight,
-        accent = AtolyeColorTokens.PluginAccentSesSecici
-    ) {
-        Column(Modifier.padding(AtolyeSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("SES ROTASI", style = AtolyeTextStyles.CaptionBold().copy(color = AtolyeColorTokens.PluginAccentSesSecici, letterSpacing = 1.sp))
+    val panel = Color(0xFF222126)
+    val white = Color(0xFFF5F3F8)
+    val muted = Color(0xFFB8B6BF)
+    Surface(modifier = Modifier.fillMaxWidth(), color = panel, shape = RoundedCornerShape(28.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sound", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(color = white, fontWeight = FontWeight.SemiBold))
+                Text("$deviceCount çıkış", style = MaterialTheme.typography.bodyMedium.copy(color = muted))
+            }
             Text(
                 text = communicationOutput?.name ?: "Çıkış yönünü Android yönetiyor",
-                style = AtolyeTextStyles.CardTitle()
+                style = AtolyeTextStyles.CardTitle().copy(color = white)
             )
             Text(
-                text = if (communicationOutput != null) "İletişim cihazı seçili · medya çıkışı ayrı olabilir" else "Medya sesi: sistem genelinde",
-                style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                text = if (communicationOutput != null) "İletişim çıkışı · medya yönlendirmesi Android tarafından belirlenir" else "Medya seviyesi sistem genelinde kontrol edilir",
+                style = AtolyeTextStyles.Caption().copy(color = muted)
             )
-            Column(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(AtolyeShapes.CornerRadiusMedium)).padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("SİSTEM MEDYA SESİ", style = AtolyeTextStyles.CaptionBold())
-                    Text("$currentVolume / $maxVolume", style = AtolyeTextStyles.MetricMedium())
+            Surface(color = Color(0xFF37363B), shape = RoundedCornerShape(20.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.VolumeUp, contentDescription = "Medya sesi", tint = muted)
+                    Slider(
+                        value = currentVolume.toFloat(),
+                        onValueChange = onVolumeChange,
+                        valueRange = 0f..maxVolume.coerceAtLeast(1).toFloat(),
+                        modifier = Modifier.weight(1f),
+                        colors = androidx.compose.material3.SliderDefaults.colors(
+                            thumbColor = Color(0xFF83BFFF),
+                            activeTrackColor = Color(0xFF83BFFF),
+                            inactiveTrackColor = Color(0xFF55535A)
+                        )
+                    )
+                    Text("${(currentVolume * 100 / maxVolume.coerceAtLeast(1))}%", style = MaterialTheme.typography.labelLarge.copy(color = white))
                 }
-                Slider(value = currentVolume.toFloat(), onValueChange = onVolumeChange, valueRange = 0f..maxVolume.coerceAtLeast(1).toFloat())
             }
         }
     }

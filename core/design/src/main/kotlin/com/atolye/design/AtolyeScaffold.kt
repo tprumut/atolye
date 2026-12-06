@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -179,6 +180,7 @@ fun AtolyeMainScaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    fabPosition: FabPosition = FabPosition.End,
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
     var showThemePicker by remember { mutableStateOf(false) }
@@ -187,7 +189,8 @@ fun AtolyeMainScaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = bottomBar,
-        floatingActionButton = floatingActionButton
+        floatingActionButton = floatingActionButton,
+        floatingActionButtonPosition = fabPosition
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -219,7 +222,10 @@ fun AtolyeMainScaffold(
                 )
 
                 // Bölüm başlığı — dört tema da aynı Brutalist yapıyı kullanır.
-                AtolyeSectionHeader(title = "TEZGÂH")
+                AtolyeSectionHeader(
+                    title = sectionTitle,
+                    count = pluginCount
+                )
 
                 // İçerik alanı
                 content(paddingValues)
@@ -272,9 +278,9 @@ fun AtolyeMainHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "ATÖLYE",
-                    fontSize = 54.sp,
-                    lineHeight = 56.sp,
+                    text = title.uppercase(),
+                    fontSize = 46.sp,
+                    lineHeight = 48.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-1.5).sp,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -296,7 +302,17 @@ fun AtolyeMainHeader(
                         modifier = Modifier
                             .weight(0.65f)
                             .height(5.dp)
-                            .background(MaterialTheme.colorScheme.primary)
+                        .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        modifier = Modifier.padding(top = 6.dp),
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                 }
             }
@@ -349,7 +365,7 @@ fun AtolyeSectionHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AtolyeSpacing.DividerInset, vertical = AtolyeSpacing.InsetSm)
+            .padding(horizontal = AtolyeSpacing.xl, vertical = AtolyeSpacing.InsetSm)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -374,7 +390,7 @@ fun AtolyeSectionHeader(
             }
         }
         HorizontalDivider(
-            modifier = Modifier.padding(horizontal = AtolyeSpacing.DividerInset),
+            modifier = Modifier.fillMaxWidth(),
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         )

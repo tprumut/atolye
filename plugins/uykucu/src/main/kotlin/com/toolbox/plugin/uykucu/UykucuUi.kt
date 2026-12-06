@@ -10,18 +10,18 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
@@ -31,7 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,10 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -134,10 +135,13 @@ fun UykucuScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
     val endTime by settings.observeLongFlow(pluginId, UykucuKeys.TIMER_END_TIME, 0L).collectAsState()
     val rememberLast by settings.observeBoolean(pluginId, UykucuKeys.REMEMBER_LAST_DURATION, true).collectAsState()
     val lastDuration by settings.observeInt(pluginId, UykucuKeys.LAST_DURATION_MINUTES, UykucuKeys.DEFAULT_DURATION_MINUTES).collectAsState()
+    val totalDurationMinutes = remember(running, lastDuration) {
+        if (running) settings.getInt(pluginId, UykucuKeys.TIMER_DURATION_MINUTES, lastDuration).coerceAtLeast(1)
+        else lastDuration.coerceAtLeast(1)
+    }
     var selectedMinutes by remember(lastDuration, rememberLast) {
         mutableStateOf(if (rememberLast) lastDuration.coerceAtLeast(1) else UykucuKeys.DEFAULT_DURATION_MINUTES)
     }
-    var customText by remember { mutableStateOf("") }
     var showAccessibilityDialog by remember { mutableStateOf(false) }
     var showExactAlarmDialog by remember { mutableStateOf(false) }
     val perms = rememberPerms()
@@ -150,6 +154,11 @@ fun UykucuScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
     }
     val remaining = (endTime - now).coerceAtLeast(0L)
     val actuallyRunning = running && endTime > now
+    val timerProgress by animateFloatAsState(
+        targetValue = (remaining.toFloat() / (totalDurationMinutes * 60_000f)).coerceIn(0f, 1f),
+        animationSpec = tween(900),
+        label = "timer countdown progress"
+    )
     RequestNotificationPermissionIfNeeded()
 
     if (showAccessibilityDialog) InfoDialog(
@@ -191,14 +200,23 @@ fun UykucuScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
                         ) {
                             Text(stringResource(R.string.uykucu_running), style = AtolyeTextStyles.SectionHeader())
-                            Text(
-                                UykucuFormat.remaining(remaining),
-                                fontSize = 54.sp,
-                                lineHeight = 60.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = accent,
-                                textAlign = TextAlign.Center
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                    progress = { timerProgress },
+                                    modifier = Modifier.size(164.dp),
+                                    color = accent,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    strokeWidth = 7.dp
+                                )
+                                Text(
+                                    UykucuFormat.remaining(remaining),
+                                    fontSize = 34.sp,
+                                    lineHeight = 40.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                             Text(stringResource(R.string.uykucu_active_desc), style = AtolyeTextStyles.BodyMedium(), textAlign = TextAlign.Center)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)) {
                                 AtolyeButton(
@@ -221,39 +239,31 @@ fun UykucuScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
                         ) {
                             Text(stringResource(R.string.uykucu_ready), style = AtolyeTextStyles.Caption().copy(color = accent, fontWeight = FontWeight.Bold))
-                            Text(stringResource(R.string.uykucu_select_duration), style = AtolyeTextStyles.SectionHeader())
-                            Text(stringResource(R.string.uykucu_home_hint), style = AtolyeTextStyles.BodyMedium())
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap), verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)) {
-                                UykucuKeys.PRESET_MINUTES.forEach { minutes ->
-                                    AtolyeFilterChip(
-                                        selected = selectedMinutes == minutes && customText.isBlank(),
-                                        onClick = { selectedMinutes = minutes; customText = "" },
-                                        label = stringResource(R.string.uykucu_minutes_short, minutes),
-                                        accent = accent
-                                    )
-                                }
-                            }
-                            OutlinedTextField(
-                                value = customText,
-                                onValueChange = { value ->
-                                    customText = value.filter(Char::isDigit).take(3)
-                                    customText.toIntOrNull()?.takeIf { it > 0 }?.let { selectedMinutes = it }
-                                },
+                            Text("SÜRE SEÇ", style = AtolyeTextStyles.Caption().copy(color = accent, fontWeight = FontWeight.Bold))
+                            Text("Dış halka: saat · İç halka: dakika", style = AtolyeTextStyles.BodyMedium())
+                            Text(
+                                text = "%02d saat %02d dk".format(selectedMinutes / 60, selectedMinutes % 60),
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.uykucu_custom_duration)) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true
+                                style = MaterialTheme.typography.headlineMedium.copy(color = accent, fontWeight = FontWeight.Bold),
+                                textAlign = TextAlign.Center
                             )
+                            UykucuTimerDial(
+                                hours = selectedMinutes / 60,
+                                minutes = selectedMinutes % 60,
+                                onHourChange = { hour -> selectedMinutes = hour * 60 + selectedMinutes % 60 },
+                                onMinuteChange = { minute -> selectedMinutes = (selectedMinutes / 60) * 60 + minute }
+                            )
+                            Text("Kadranı dokunarak veya sürükleyerek ayarla", style = AtolyeTextStyles.Caption(), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                             AtolyeButton(
                                 onClick = {
-                                    val minutes = customText.toIntOrNull()?.takeIf { it > 0 } ?: selectedMinutes
                                     if (!perms.accessibility) showAccessibilityDialog = true
                                     if (!perms.exactAlarm) showExactAlarmDialog = true
-                                    UykucuTimerService.start(context, minutes)
+                                    UykucuTimerService.start(context, selectedMinutes)
                                 },
                                 variant = AtolyeButtonVariant.Primary,
-                                modifier = Modifier.fillMaxWidth().height(56.dp)
-                            ) { Text(stringResource(R.string.uykucu_start), style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold)) }
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                                enabled = selectedMinutes > 0
+                            ) { Text("Geri sayımı başlat", style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold)) }
                         }
                     }
                 }
@@ -264,23 +274,6 @@ fun UykucuScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit) {
                         if (!perms.accessibility) PermissionRow(stringResource(R.string.permission_accessibility_title), false) { showAccessibilityDialog = true }
                         if (!perms.accessibility && !perms.exactAlarm) HorizontalDivider()
                         if (!perms.exactAlarm) PermissionRow(stringResource(R.string.permission_exact_alarm_title), false) { showExactAlarmDialog = true }
-                    }
-                }
-            }
-            if (!actuallyRunning) {
-                item {
-                    AtolyeSettingsSection(title = stringResource(R.string.uykucu_presets_title)) {
-                        Text(stringResource(R.string.uykucu_presets_desc), style = AtolyeTextStyles.BodyMedium())
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap), verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.ChipGap)) {
-                            UykucuKeys.PRESET_MINUTES.forEach { minutes ->
-                                AtolyeFilterChip(
-                                    selected = false,
-                                    onClick = { UykucuTimerService.start(context, minutes) },
-                                    label = stringResource(R.string.uykucu_quick_start, minutes),
-                                    accent = accent
-                                )
-                            }
-                        }
                     }
                 }
             }
