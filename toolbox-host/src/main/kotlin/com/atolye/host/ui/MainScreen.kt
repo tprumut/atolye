@@ -267,6 +267,7 @@ fun MainScreen(
                 showPermissionSetup = false
                 setupPrefs.edit().putBoolean("completed", true).apply()
             },
+            shape = com.atolye.design.AtolyeShapes.DialogShape,
             title = { Text("Hızlı kurulum") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

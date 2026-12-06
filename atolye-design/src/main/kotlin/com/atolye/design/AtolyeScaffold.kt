@@ -526,6 +526,7 @@ fun AtolyeThemeSelectorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = AtolyeShapes.DialogShape,
         title = {
             Text(text = selectThemeTitle, style = MaterialTheme.typography.titleLarge)
         },

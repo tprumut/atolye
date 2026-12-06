@@ -34,7 +34,7 @@ object AtolyeShapes {
         small = RoundedCornerShape(CornerRadiusMedium),
         medium = RoundedCornerShape(CornerRadiusLarge),
         large = RoundedCornerShape(CornerRadiusXLarge),
-        extraLarge = RoundedCornerShape(CornerRadiusFull)
+        extraLarge = RoundedCornerShape(CornerRadiusXLarge)
     )
 
     val CardShape = RoundedCornerShape(CornerRadiusLarge)
