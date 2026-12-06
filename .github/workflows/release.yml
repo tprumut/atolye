@@ -55,18 +55,6 @@ jobs:
           cp "$APK" "atolye-${{ steps.version.outputs.version }}.apk"
           ls -lh "atolye-${{ steps.version.outputs.version }}.apk"
 
-      - name: Eski release'leri sil (v0.1.5 hariç)
-        run: |
-          echo "Eski release'ler siliniyor..."
-          gh release list --limit 100 --json tagName -q '.[] | select(.tagName != "v0.1.5") | .tagName' | while read tag; do
-            if [ -n "$tag" ]; then
-              echo "Siliniyor: $tag"
-              gh release delete "$tag" --yes
-            fi
-          done
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: GitHub Release oluştur / güncelle
         uses: softprops/action-gh-release@v2
         with:
