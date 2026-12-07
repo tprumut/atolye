@@ -3,11 +3,13 @@
 package com.atolye.host.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.Card
@@ -40,6 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -52,12 +56,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -90,6 +99,10 @@ import com.atolye.design.LocalAtolyeThemeType
 import androidx.core.content.ContextCompat
 import com.toolbox.plugin.speedmeter.SpeedMeterFormat
 import com.toolbox.plugin.speedmeter.SpeedMeterService
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Typeface
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun PluginCard(
@@ -106,8 +119,7 @@ fun PluginCard(
     val plugin = item.plugin
     val metadata = plugin.metadata
     val themeType = LocalAtolyeThemeType.current
-    // Dört tema da aynı Brutalist kart yapısını kullanır.
-    val isBrutalist = true
+    val isBrutalist = themeType == AtolyeThemeType.BRUTALIST
     val isSpeedMeter = metadata.pluginId == SPEED_METER_PLUGIN_ID
     val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, themeType)
     val running = item.runtime.running
@@ -153,7 +165,7 @@ fun PluginCard(
                     }
                 }
             },
-        variant = if (isBrutalist && featured && isSpeedMeter) AtolyeCardVariant.Contrast else AtolyeCardVariant.Primary,
+        variant = if (isBrutalist && featured && isSpeedMeter) AtolyeCardVariant.Content else AtolyeCardVariant.Primary,
         accent = accent,
         onClick = onCardClick,
         onLongClick = { menuExpanded = true }
@@ -162,20 +174,33 @@ fun PluginCard(
             isBrutalist && featured && isSpeedMeter -> {
                 val ink = MaterialTheme.colorScheme.onSurface
                 Text(
-                    text = "●  CANLI AĞ  /  HIZ GÖSTERGESİ",
-                    style = AtolyeTextStyles.CaptionBold().copy(color = ink, letterSpacing = 1.2.sp)
+                    text = "CANLI AĞ  /  HIZ GÖSTERGESİ",
+                    style = AtolyeTextStyles.CardTitle().copy(
+                        color = Color(0xFFFF7900),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
                 ) {
+                    AtolyePluginIcon(
+                        pluginId = metadata.pluginId,
+                        size = 42.dp,
+                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
+                        fallbackColor = accent
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = metadata.name.uppercase(),
                             style = AtolyeTextStyles.CardTitle().copy(
                                 color = ink,
-                                fontSize = 21.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.4.sp
                             ),
@@ -183,8 +208,10 @@ fun PluginCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (running) "CANLI ÖLÇÜM" else "DURDURULDU",
-                            style = AtolyeTextStyles.CaptionBold().copy(color = accent)
+                            text = if (running) "●  CANLI ÖLÇÜM" else "●  DURDURULDU",
+                            style = AtolyeTextStyles.CaptionBold().copy(
+                                color = if (running) Color(0xFF21C879) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                     PluginCardActions(
@@ -197,47 +224,82 @@ fun PluginCard(
                         onPowerClick = onPowerClick,
                         onHideToggle = onHideToggle,
                         onEditCard = onEditCard,
-                        onCardClick = onCardClick
+                        onCardClick = onCardClick,
+                        showPowerButton = false
                     )
                 }
+                AnimatedSpeedometerGauge(
+                    downloadBytesPerSecond = if (running) liveSpeeds.first else 0L,
+                    uploadBytesPerSecond = if (running) liveSpeeds.second else 0L,
+                    scaleMaxMiBPerSecond = speedGaugeCeiling(
+                        maxOf(liveSpeeds.first, liveSpeeds.second).coerceAtLeast(0L).toDouble() / BYTES_PER_MIB
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetMd)
+                    horizontalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
                 ) {
-                    AtolyePluginIcon(
-                        pluginId = metadata.pluginId,
-                        size = 92.dp,
-                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
-                        fallbackColor = accent
+                    SpeedMetric(
+                        label = "↓  İNDİRME",
+                        value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/sn",
+                        color = Color(0xFFFF7900),
+                        modifier = Modifier.weight(1f)
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(AtolyeSpacing.InsetSm)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SpeedMetric(
-                                label = "İNDİRME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/s",
-                                color = ink,
-                                modifier = Modifier.weight(1f)
-                            )
-                            SpeedMetric(
-                                label = "YÜKLEME",
-                                value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/s",
-                                color = ink,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Text(
-                            text = "Gerçek zamanlı ağ ölçümü",
-                            style = AtolyeTextStyles.CaptionBold().copy(color = ink.copy(alpha = 0.62f), letterSpacing = 0.8.sp)
+                    Spacer(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(44.dp)
+                            .background(Color(0xFF34383D))
+                    )
+                    SpeedMetric(
+                        label = "↑  YÜKLEME",
+                        value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/sn",
+                        color = Color(0xFF00C8D0),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, Color(0xFF565B60), RoundedCornerShape(6.dp))
+                        .clickable(onClick = onPowerClick)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = if (running) "Ölçümü durdur" else "Ölçümü başlat"
+                            stateDescription = if (running) "Çalışıyor" else "Durduruldu"
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (running) {
+                        Box(
+                            modifier = Modifier
+                                .size(11.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(ink)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.PowerSettingsNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = if (running) "ÖLÇÜMÜ DURDUR" else "ÖLÇÜMÜ BAŞLAT",
+                        style = AtolyeTextStyles.CardTitle().copy(
+                            color = ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp
+                        )
+                    )
                 }
             }
             isBrutalist -> {
@@ -374,6 +436,169 @@ fun PluginCard(
 }
 
 @Composable
+private fun AnimatedSpeedometerGauge(
+    downloadBytesPerSecond: Long,
+    uploadBytesPerSecond: Long,
+    scaleMaxMiBPerSecond: Double,
+    modifier: Modifier = Modifier
+) {
+    val downloadAngle by animateFloatAsState(
+        targetValue = speedNeedleAngle(downloadBytesPerSecond, scaleMaxMiBPerSecond),
+        animationSpec = tween(durationMillis = 360),
+        label = "download speed needle"
+    )
+    val uploadAngle by animateFloatAsState(
+        targetValue = speedNeedleAngle(uploadBytesPerSecond, scaleMaxMiBPerSecond),
+        animationSpec = tween(durationMillis = 360),
+        label = "upload speed needle"
+    )
+    val ink = MaterialTheme.colorScheme.onSurface
+    val downloadColor = Color(0xFFFF7900)
+    val uploadColor = Color(0xFF00C8D0)
+    val accessibilityText = "İndirme ${formatLiveSpeed(downloadBytesPerSecond)}, yükleme ${formatLiveSpeed(uploadBytesPerSecond)}"
+
+    // Kısa ekranlarda (ör. 1024x640 dp tablet) gauge küçülür, uzun ekranlarda nefes payı artar.
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val gaugeHeight = when {
+        screenHeightDp < 700 -> 112.dp
+        screenHeightDp < 850 -> 140.dp
+        else -> 165.dp
+    }
+
+    Canvas(
+        modifier = modifier
+            .height(gaugeHeight)
+            .semantics { contentDescription = accessibilityText }
+    ) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height * 0.67f
+        val radius = minOf(this.size.width * 0.50f, this.size.height * 0.62f)
+        val arcRect = Rect(cx - radius, cy - radius, cx + radius, cy + radius)
+        val arcStroke = 3.dp.toPx()
+        drawArc(
+            color = Color(0xFF34383D),
+            startAngle = GAUGE_START_ANGLE,
+            sweepAngle = GAUGE_SWEEP_ANGLE,
+            useCenter = false,
+            topLeft = arcRect.topLeft,
+            size = arcRect.size,
+            style = Stroke(arcStroke, cap = StrokeCap.Round)
+        )
+
+        val majorTicks = setOf(0, 2, 4, 10, 20, 30, 40)
+        for (tick in 0..40) {
+            val fraction = tick / 40.0
+            val angleDegrees = GAUGE_START_ANGLE + GAUGE_SWEEP_ANGLE * fraction
+            val angle = Math.toRadians(angleDegrees.toDouble())
+            val isMajor = tick in majorTicks
+            val outerRadius = radius * 0.98f
+            val innerRadius = radius * if (isMajor) 0.84f else 0.93f
+            drawLine(
+                color = if (isMajor) ink.copy(alpha = 0.9f) else ink.copy(alpha = 0.35f),
+                start = Offset(
+                    cx + (innerRadius * cos(angle)).toFloat(),
+                    cy + (innerRadius * sin(angle)).toFloat()
+                ),
+                end = Offset(
+                    cx + (outerRadius * cos(angle)).toFloat(),
+                    cy + (outerRadius * sin(angle)).toFloat()
+                ),
+                strokeWidth = if (isMajor) 2.4.dp.toPx() else 1.25.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            if (isMajor) {
+                val labelRadius = radius * 0.72f
+                val labelX = cx + (labelRadius * cos(angle)).toFloat()
+                val labelY = cy + (labelRadius * sin(angle)).toFloat()
+                val labelValue = scaleMaxMiBPerSecond * fraction
+                val labelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                    color = ink.copy(alpha = 0.82f).toArgb()
+                    textAlign = AndroidPaint.Align.CENTER
+                    textSize = radius * 0.095f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                }
+                drawContext.canvas.nativeCanvas.drawText(
+                    formatGaugeLabel(labelValue),
+                    labelX,
+                    labelY + labelPaint.textSize * 0.34f,
+                    labelPaint
+                )
+            }
+        }
+
+        val pivot = Offset(cx, cy + radius * 0.045f)
+        drawNeedleAccent(downloadAngle, downloadColor, arcRect, arcStroke)
+        drawNeedleAccent(uploadAngle, uploadColor, arcRect, arcStroke)
+        val needles = listOf(downloadAngle to (downloadColor to 0.75f), uploadAngle to (uploadColor to 0.60f))
+        needles.forEach { (angle, details) ->
+            val (color, lengthFactor) = details
+            val radians = Math.toRadians(angle.toDouble())
+            val endpoint = Offset(
+                pivot.x + (radius * lengthFactor * cos(radians)).toFloat(),
+                pivot.y + (radius * lengthFactor * sin(radians)).toFloat()
+            )
+            val trailRadians = Math.toRadians((angle - 4f).toDouble())
+            val trailEndpoint = Offset(
+                pivot.x + (radius * lengthFactor * 0.88f * cos(trailRadians)).toFloat(),
+                pivot.y + (radius * lengthFactor * 0.88f * sin(trailRadians)).toFloat()
+            )
+            drawLine(color.copy(alpha = 0.18f), pivot, trailEndpoint, 7.dp.toPx(), StrokeCap.Round)
+            drawLine(color, pivot, endpoint, if (color == downloadColor) 8.dp.toPx() else 6.dp.toPx(), StrokeCap.Round)
+        }
+
+        drawCircle(Color(0xFF17191B), radius = radius * 0.13f, center = pivot)
+        drawCircle(Color(0xFF4A4E52), radius = radius * 0.13f, center = pivot, style = Stroke(3.dp.toPx()))
+        drawCircle(ink.copy(alpha = 0.55f), radius = radius * 0.085f, center = pivot)
+
+        val unitPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            color = ink.copy(alpha = 0.48f).toArgb()
+            textAlign = AndroidPaint.Align.CENTER
+            textSize = radius * 0.10f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        drawContext.canvas.nativeCanvas.drawText("MB/sn", cx, this.size.height * 0.95f, unitPaint)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNeedleAccent(
+    angle: Float,
+    color: Color,
+    arcRect: Rect,
+    strokeWidth: Float
+) {
+    drawArc(
+        color = color.copy(alpha = 0.88f),
+        startAngle = angle - 5f,
+        sweepAngle = 10f,
+        useCenter = false,
+        topLeft = arcRect.topLeft,
+        size = arcRect.size,
+        style = Stroke(strokeWidth, cap = StrokeCap.Round)
+    )
+}
+
+private fun speedGaugeCeiling(speedMibPerSecond: Double): Double {
+    return GAUGE_SCALE_STEPS.firstOrNull { speedMibPerSecond <= it } ?: GAUGE_SCALE_STEPS.last()
+}
+
+private fun speedNeedleAngle(bytesPerSecond: Long, scaleMaxMiBPerSecond: Double): Float {
+    val speedMibPerSecond = bytesPerSecond.coerceAtLeast(0L).toDouble() / BYTES_PER_MIB
+    val fraction = (speedMibPerSecond / scaleMaxMiBPerSecond).coerceIn(0.0, 1.0)
+    return GAUGE_START_ANGLE + (GAUGE_SWEEP_ANGLE * fraction).toFloat()
+}
+
+private fun formatGaugeLabel(value: Double): String {
+    val rounded = value.toInt()
+    return if (kotlin.math.abs(value - rounded) < 0.01) rounded.toString()
+    else String.format(java.util.Locale.getDefault(), "%.1f", value)
+}
+
+private const val GAUGE_START_ANGLE = 150f
+private const val GAUGE_SWEEP_ANGLE = 240f
+private const val BYTES_PER_MIB = 1_048_576.0
+private val GAUGE_SCALE_STEPS = listOf(20.0, 50.0, 100.0, 250.0, 500.0, 750.0, 1000.0)
+
+@Composable
 private fun rememberSpeedTelemetry(enabled: Boolean): Pair<Long, Long> {
     val context = LocalContext.current
     var download by remember(enabled) { mutableStateOf(0L) }
@@ -415,38 +640,45 @@ private fun SpeedMetric(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF202020))
-            .border(1.dp, Color(0xFF303030), RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Text(
             text = label,
             style = AtolyeTextStyles.CaptionBold().copy(
-                color = AtolyeColorTokens.PluginAccentSpeedMeter,
-                fontSize = 10.sp,
-                letterSpacing = 0.7.sp
+                color = color,
+                fontSize = 11.sp,
+                letterSpacing = 0.6.sp
             ),
             maxLines = 1
         )
-        Text(
-            text = value,
-            style = AtolyeTextStyles.MetricMedium().copy(
-                color = color,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Black
-            ),
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
-        )
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            val number = value.substringBefore(' ')
+            val unit = value.substringAfter(' ', "MB/sn")
+            Text(
+                text = number,
+                style = AtolyeTextStyles.MetricMedium().copy(
+                    color = color,
+                    fontSize = if (number.length > 5) 26.sp else 32.sp,
+                    fontWeight = FontWeight.Black
+                ),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip
+            )
+            Text(
+                text = unit,
+                style = AtolyeTextStyles.CaptionBold().copy(color = color, fontSize = 11.sp),
+                modifier = Modifier.padding(bottom = 4.dp),
+                maxLines = 1
+            )
+        }
     }
 }
 
 private fun formatLiveSpeed(bytesPerSecond: Long): String {
-    if (bytesPerSecond <= 0L) return "0 MB/s"
-    return SpeedMeterFormat.speed(bytesPerSecond, 0)
+    if (bytesPerSecond <= 0L) return "0 MB/sn"
+    return SpeedMeterFormat.speed(bytesPerSecond, 2).replace("MB/s", "MB/sn")
 }
 
 @Composable
@@ -460,15 +692,26 @@ private fun PluginCardActions(
     onPowerClick: () -> Unit,
     onHideToggle: () -> Unit,
     onEditCard: () -> Unit,
-    onCardClick: () -> Unit
+    onCardClick: () -> Unit,
+    showPowerButton: Boolean = true
 ) {
     Box(modifier = Modifier.width(44.dp)) {
-        AtolyePowerButton(
-            running = running,
-            accent = accent,
-            contentDescription = powerDesc,
-            onClick = onPowerClick
-        )
+        if (showPowerButton) {
+            AtolyePowerButton(
+                running = running,
+                accent = accent,
+                contentDescription = powerDesc,
+                onClick = onPowerClick
+            )
+        } else {
+            IconButton(onClick = onCardClick, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "${item.plugin.metadata.name} ayrıntıları",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { onMenuExpandedChange(false) }

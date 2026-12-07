@@ -24,7 +24,6 @@ import com.atolye.design.AtolyeThemeType
 import com.atolye.host.ui.MainScreen
 import com.atolye.host.ui.MainViewModel
 import com.atolye.host.ui.PluginSettingsScreen
-import com.atolye.host.ui.PluginStoreScreen
 import com.atolye.host.ui.PluginUiItem
 import com.toolbox.plugin.autoscroll.AutoScrollKeys
 import com.toolbox.plugin.autoscroll.AutoScrollOverlayService
@@ -76,10 +75,8 @@ private fun AtolyeApp(
     val app = context.applicationContext as AtolyeApplication
     val discovery = app.pluginDiscovery
 
-    // Kart tıklaması doğrudan eklentiyi açar. Ayarlar düğmesi tüm eklentilerin
-    // ayarlarını, "Eklenti ekle" ise GitHub kataloğundan beslenen mağazayı açar.
+    // Kart tıklaması doğrudan eklentiyi açar. Ayarlar düğmesi tüm eklentilerin ayarlarını açar.
     var settingsOpen by remember { mutableStateOf(false) }
-    var storeOpen by remember { mutableStateOf(false) }
 
     val launchFailed = stringResource(R.string.launch_failed)
 
@@ -90,19 +87,6 @@ private fun AtolyeApp(
     }
 
     when {
-        storeOpen -> {
-            BackHandler { storeOpen = false }
-            PluginStoreScreen(
-                items = storeItems,
-                isLoading = storeLoading,
-                error = storeError,
-                onBack = { storeOpen = false },
-                onRefresh = { viewModel.refreshStore() },
-                onInstall = { item -> viewModel.installPlugin(item.pluginId) },
-                onUninstall = { item -> viewModel.uninstallPlugin(item.pluginId) }
-            )
-        }
-
         settingsOpen -> {
             BackHandler { settingsOpen = false }
             PluginSettingsScreen(
@@ -123,7 +107,12 @@ private fun AtolyeApp(
                 onThemeChange = onThemeChange,
                 onPluginClick = { item -> launch(item) },
                 onSettingsClick = { settingsOpen = true },
-                onStoreClick = { storeOpen = true },
+                onInstallPlugin = { pluginId -> viewModel.installPlugin(pluginId) },
+                onUninstallPlugin = { pluginId -> viewModel.uninstallPlugin(pluginId) },
+                storeItems = storeItems,
+                storeLoading = storeLoading,
+                storeError = storeError,
+                onRefreshStore = { viewModel.refreshStore() },
                 viewModel = viewModel
             )
         }

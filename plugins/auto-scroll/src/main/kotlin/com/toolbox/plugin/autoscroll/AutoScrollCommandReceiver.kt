@@ -53,7 +53,7 @@ class AutoScrollCommandReceiver : BasePluginCommandReceiver() {
                 settings.putInt(
                     AutoScrollKeys.PLUGIN_ID,
                     AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS,
-                    seconds.coerceIn(1, 30),
+                    seconds.coerceIn(5, 30),
                 )
             }
             AutoScrollKeys.SWIPE_DURATION_MS -> {

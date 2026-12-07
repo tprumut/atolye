@@ -28,7 +28,7 @@ object AutoScrollKeys {
 
     const val DEFAULT_MODE = MODE_TIMED
     const val DEFAULT_INTERVAL_SECONDS = 15
-    const val DEFAULT_CONTINUOUS_INTERVAL_SECONDS = 1
+    const val DEFAULT_CONTINUOUS_INTERVAL_SECONDS = 5
     const val DEFAULT_DIRECTION = DIRECTION_UP
 
     const val TARGET_ACTIVE = "active"
@@ -39,7 +39,7 @@ object AutoScrollKeys {
     const val DEFAULT_SWIPE_DURATION_MS = 320
 
     val INTERVAL_OPTIONS = listOf(3, 5, 10, 15, 30, 60)
-    val CONTINUOUS_INTERVAL_OPTIONS = listOf(1, 2, 3, 5)
+    val CONTINUOUS_INTERVAL_OPTIONS = listOf(5, 10, 15, 30)
 
     const val CHANNEL_ID = "autoscroll_channel_v2"
     const val LEGACY_CHANNEL_ID = "autoscroll_channel"

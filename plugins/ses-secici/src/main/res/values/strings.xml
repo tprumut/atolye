@@ -63,4 +63,22 @@
     <string name="open_battery_settings">Muafiyet ayarını aç</string>
     <string name="open_app_launch">Uygulama başlatma yönetimi</string>
     <string name="open_app_info">Uygulama bilgisi</string>
+
+    <!-- Medya oturumları -->
+    <string name="sessecici_screen_title">Ses Seçici</string>
+    <string name="system_media_volume">Sistem medya sesi</string>
+    <string name="media_section_title">Medya</string>
+    <string name="media_playing_count">%1$d aktif medya</string>
+    <string name="media_access_description">Bildirim erişimi verildiğinde aktif medya oturumları ve oynatma kontrolleri görünür.</string>
+    <string name="media_access_granted">Bildirim erişimi verildi</string>
+    <string name="media_access_required">Bildirim erişimi gerekli</string>
+    <string name="open_media_access_settings">Bildirim erişimi ayarlarını aç</string>
+    <string name="no_active_media">Aktif medya oturumu yok.</string>
+    <string name="media_artwork">Albüm kapağı</string>
+    <string name="play_media">Oynat</string>
+    <string name="pause_media">Duraklat</string>
+    <string name="route_request_sent">Çıkış isteği gönderildi</string>
+    <string name="route_system_managed">Çıkış sistem tarafından yönetiliyor</string>
+    <string name="open_system_sound_settings">Sistem ses ayarlarını aç</string>
+    <string name="per_app_volume_limit">Uygulama bazlı ses sınırı</string>
 </resources>

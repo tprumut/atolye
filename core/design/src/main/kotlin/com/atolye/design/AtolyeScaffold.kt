@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,7 +94,18 @@ fun AtolyeScaffold(
             containerColor = containerColor
         ) }
     ) { paddingValues ->
-        content(paddingValues)
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxHeight()
+            ) {
+                content(paddingValues)
+            }
+        }
     }
 }
 
@@ -202,27 +216,46 @@ fun AtolyeMainScaffold(
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 // Header Section
-                AtolyeMainHeader(
-                    pluginCount = pluginCount,
-                    hiddenCount = hiddenCount,
-                    showHidden = showHidden,
-                    onToggleHidden = onToggleHidden,
-                    onThemeClick = { showThemePicker = true },
-                    onRefreshClick = onRefresh,
-                    onSettingsClick = onSettings,
-                    title = title,
-                    subtitle = subtitle,
-                    refreshContentDescription = refreshContentDescription,
-                    settingsContentDescription = settingsContentDescription,
-                    themeContentDescription = themeContentDescription,
-                    toggleHiddenText = toggleHiddenText
-                )
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(modifier = Modifier.widthIn(max = 1280.dp)) {
+                        AtolyeMainHeader(
+                            pluginCount = pluginCount,
+                            hiddenCount = hiddenCount,
+                            showHidden = showHidden,
+                            onToggleHidden = onToggleHidden,
+                            onThemeClick = { showThemePicker = true },
+                            onRefreshClick = onRefresh,
+                            onSettingsClick = onSettings,
+                            title = title,
+                            subtitle = subtitle,
+                            refreshContentDescription = refreshContentDescription,
+                            settingsContentDescription = settingsContentDescription,
+                            themeContentDescription = themeContentDescription,
+                            toggleHiddenText = toggleHiddenText
+                        )
+                    }
+                }
 
                 // Bölüm başlığı — dört tema da aynı Brutalist yapıyı kullanır.
-                AtolyeSectionHeader(title = "TEZGÂH")
+                // İçerikle aynı 1320 dp kutusunda ortalanır.
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Column(modifier = Modifier.widthIn(max = 1320.dp)) {
+                        AtolyeSectionHeader(title = "TEZGÂH")
+                    }
+                }
 
-                // İçerik alanı
-                content(paddingValues)
+                // İçerik alanı: tabletlerde okunabilir maksimum genişlikte ortalanır.
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Box(modifier = Modifier.widthIn(max = 1320.dp).fillMaxSize()) {
+                        content(paddingValues)
+                    }
+                }
             }
         }
     }
@@ -255,6 +288,7 @@ fun AtolyeMainHeader(
     themeContentDescription: String,
     toggleHiddenText: (Boolean) -> String
 ) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -273,8 +307,18 @@ fun AtolyeMainHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "ATÖLYE",
-                    fontSize = 54.sp,
-                    lineHeight = 56.sp,
+                    fontSize = when {
+                        screenWidthDp < 360 -> 32.sp
+                        screenWidthDp < 440 -> 36.sp
+                        screenWidthDp < 600 -> 44.sp
+                        else -> 54.sp
+                    },
+                    lineHeight = when {
+                        screenWidthDp < 360 -> 34.sp
+                        screenWidthDp < 440 -> 38.sp
+                        screenWidthDp < 600 -> 46.sp
+                        else -> 56.sp
+                    },
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-1.5).sp,
                     color = MaterialTheme.colorScheme.onBackground,

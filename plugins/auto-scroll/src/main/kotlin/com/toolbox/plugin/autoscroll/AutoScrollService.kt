@@ -34,7 +34,7 @@ class AutoScrollService : Service() {
          * olduğu için birkaç tick çok uzun süreye karşılık gelir. Süre bazlı
          * ölçüm kısa kopmaları (örn. sistem yeniden bağlama) tolere eder.
          */
-        private const val NOT_CONNECTED_TIMEOUT_MS = 10_000L
+        private const val NOT_CONNECTED_TIMEOUT_MS = 120_000L
 
         fun start(context: Context) {
             runCatching {
@@ -91,7 +91,7 @@ class AutoScrollService : Service() {
                 context.getString(R.string.auto_direction_label_up)
             }
             val seconds = if (mode == AutoScrollKeys.MODE_CONTINUOUS) {
-                continuousInterval
+                continuousInterval.coerceIn(5, 30)
             } else {
                 interval
             }
@@ -113,7 +113,7 @@ class AutoScrollService : Service() {
                 quickSettings = mapOf(
                     AutoScrollKeys.MODE to mode,
                     AutoScrollKeys.INTERVAL_SECONDS to interval.toString(),
-                    AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS to continuousInterval.toString(),
+                    AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS to continuousInterval.coerceIn(5, 30).toString(),
                     AutoScrollKeys.DIRECTION to direction,
                     AutoScrollKeys.TARGET to target,
                     AutoScrollKeys.OVERLAY_VISIBLE to overlayVisible.toString(),
@@ -304,10 +304,13 @@ class AutoScrollService : Service() {
         } else {
             AutoScrollKeys.DEFAULT_INTERVAL_SECONDS
         }
-        return settings.getInt(AutoScrollKeys.PLUGIN_ID, key, default)
-            .coerceAtLeast(1)
-            .times(1000L)
-            .coerceAtLeast(300L)
+        val configuredSeconds = settings.getInt(AutoScrollKeys.PLUGIN_ID, key, default)
+        val seconds = if (mode == AutoScrollKeys.MODE_CONTINUOUS) {
+            configuredSeconds.coerceIn(5, 30)
+        } else {
+            configuredSeconds.coerceAtLeast(1)
+        }
+        return seconds.times(1000L).coerceAtLeast(300L)
     }
 
     private fun createChannel() {
@@ -341,7 +344,7 @@ class AutoScrollService : Service() {
                 AutoScrollKeys.PLUGIN_ID,
                 AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS,
                 AutoScrollKeys.DEFAULT_CONTINUOUS_INTERVAL_SECONDS,
-            )
+            ).coerceIn(5, 30)
         } else {
             settings.getInt(
                 AutoScrollKeys.PLUGIN_ID,

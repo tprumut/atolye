@@ -35,7 +35,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.10.00"))
+    implementation(enforcedPlatform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-unit")
@@ -48,4 +48,5 @@ dependencies {
     implementation("androidx.compose.runtime:runtime")
     implementation("androidx.annotation:annotation:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
 }

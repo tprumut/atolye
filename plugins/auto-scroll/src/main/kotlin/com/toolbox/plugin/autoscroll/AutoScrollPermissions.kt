@@ -5,6 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.view.accessibility.AccessibilityManager
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -13,23 +15,31 @@ import androidx.core.content.ContextCompat
 object AutoScrollPermissions {
 
     fun isAccessibilityEnabled(context: Context): Boolean {
-        val enabled = try {
+        val component = ComponentName(context, AutoScrollAccessibilityService::class.java)
+        val managerEnabled = runCatching {
+            val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+            manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                .any { info ->
+                    val serviceInfo = info.resolveInfo?.serviceInfo
+                    serviceInfo?.packageName == context.packageName &&
+                        serviceInfo.name == AutoScrollAccessibilityService::class.java.name
+                }
+        }.getOrDefault(false)
+        if (managerEnabled) return true
+
+        // Android stores the user's explicit service toggle here. Match the full
+        // component name (not a substring) to avoid reporting another service.
+        val enabledServices = runCatching {
             Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             )
-        } catch (_: Throwable) {
-            null
-        } ?: return false
-
-        val expected = ComponentName(
-            context,
-            AutoScrollAccessibilityService::class.java,
-        ).flattenToString()
-        val className = AutoScrollAccessibilityService::class.java.name
-        return enabled.split(':').any { entry ->
+        }.getOrNull().orEmpty()
+        val expected = component.flattenToString()
+        val shortExpected = component.flattenToShortString()
+        return enabledServices.split(':').any { entry ->
             entry.equals(expected, ignoreCase = true) ||
-                entry.contains(className, ignoreCase = true)
+                entry.equals(shortExpected, ignoreCase = true)
         }
     }
 

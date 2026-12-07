@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -53,13 +54,20 @@ fun PluginGrid(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Dört tema da aynı Brutalist ızgarayı kullanır; yalnızca renkler değişir.
-        val columns = if (maxWidth >= 1200.dp) 3 else 2
+        val columns = when {
+            maxWidth < 560.dp -> 1
+            maxWidth >= 1200.dp -> 3
+            else -> 2
+        }
         val itemGap = 10.dp
         val featuredMinHeight = 232.dp
         val compactMinHeight = 196.dp
         val displayItems = items.sortedBy { if (it.plugin.metadata.pluginId == "com.toolbox.plugin.speedmeter") 0 else 1 }
         LazyVerticalGrid(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .widthIn(max = 1320.dp)
+                .fillMaxSize()
+                .align(Alignment.TopCenter),
             columns = GridCells.Fixed(columns),
             contentPadding = PaddingValues(
                 start = 20.dp,

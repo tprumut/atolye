@@ -13,6 +13,16 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+        <service
+            android:name=".SesSeciciNotificationListenerService"
+            android:exported="true"
+            android:label="@string/plugin_sessecici_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <activity
             android:name=".SesSeciciPluginActivity"
             android:exported="false"

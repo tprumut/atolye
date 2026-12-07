@@ -111,7 +111,7 @@ fun AutoScrollScreen(settings: PluginSettingsManager, onOpenSettings: () -> Unit
         if (running) AutoScrollService.refresh(context)
     }
     val intervalOptions = if (mode == AutoScrollKeys.MODE_CONTINUOUS) AutoScrollKeys.CONTINUOUS_INTERVAL_OPTIONS else AutoScrollKeys.INTERVAL_OPTIONS
-    val selectedInterval = if (mode == AutoScrollKeys.MODE_CONTINUOUS) continuousInterval else interval
+    val selectedInterval = if (mode == AutoScrollKeys.MODE_CONTINUOUS) continuousInterval.coerceIn(5, 30) else interval
 
     AtolyeScaffold(
         title = stringResource(R.string.plugin_autoscroll_name),
@@ -350,8 +350,8 @@ fun AutoScrollSettingsScreen(settings: PluginSettingsManager, onBack: () -> Unit
                     Text(stringResource(R.string.auto_continuous_interval_desc), style = AtolyeTextStyles.Caption())
                     AtolyeChoiceChips(
                         options = AutoScrollKeys.CONTINUOUS_INTERVAL_OPTIONS.map { it.toString() to stringResource(R.string.auto_seconds, it) },
-                        selected = continuousInterval.toString(),
-                        onSelect = { value -> applySetting { settings.putInt(pluginId, AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS, value.toIntOrNull() ?: AutoScrollKeys.DEFAULT_CONTINUOUS_INTERVAL_SECONDS) } },
+                        selected = continuousInterval.coerceIn(5, 30).toString(),
+                        onSelect = { value -> applySetting { settings.putInt(pluginId, AutoScrollKeys.CONTINUOUS_INTERVAL_SECONDS, (value.toIntOrNull() ?: AutoScrollKeys.DEFAULT_CONTINUOUS_INTERVAL_SECONDS).coerceIn(5, 30)) } },
                         accent = accent,
                     )
                 }

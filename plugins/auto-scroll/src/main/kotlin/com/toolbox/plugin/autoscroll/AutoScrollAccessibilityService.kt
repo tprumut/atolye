@@ -10,8 +10,10 @@ import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.toolbox.plugin.PluginSettingsManager
+import java.util.ArrayDeque
 
 enum class AutoScrollResult {
     SENT,
@@ -82,7 +84,11 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                     packageName,
                 )
             }
-            service.handler.post { service.dispatchScroll(direction, target.bounds) }
+            service.handler.post {
+                if (!service.dispatchContentScroll(direction, target)) {
+                    service.dispatchScroll(direction, target.bounds)
+                }
+            }
             return AutoScrollResult.SENT
         }
     }
@@ -207,6 +213,72 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         @Suppress("DEPRECATION")
         getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(metrics)
         return metrics.widthPixels to metrics.heightPixels
+    }
+
+    /**
+     * Prefer the app's own scroll container so feeds advance by their native
+     * accessibility page action. Some apps expose no scroll actions; those use
+     * the established coordinate gesture as a fallback.
+     */
+    private fun dispatchContentScroll(direction: String, target: ScrollTarget): Boolean {
+        val root = try {
+            rootInActiveWindow
+        } catch (_: Throwable) {
+            null
+        } ?: return false
+        val rootPackage = root.packageName?.toString()
+        if (!target.packageName.isNullOrBlank() && rootPackage != target.packageName) {
+            return false // Never issue a semantic scroll into a different split-screen app.
+        }
+
+        val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+        queue.add(root to 0)
+        var visited = 0
+        var bestNode: AccessibilityNodeInfo? = null
+        var bestArea = 0L
+        var bestDepth = -1
+        while (queue.isNotEmpty() && visited < 250) {
+            val (node, depth) = queue.removeFirst()
+            visited++
+            if (node.isScrollable && node.isVisibleToUser) {
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                val intersectsTarget = target.bounds == null || Rect.intersects(bounds, target.bounds)
+                val area = bounds.width().toLong().coerceAtLeast(0) * bounds.height().coerceAtLeast(0)
+                if (intersectsTarget && area > 0L &&
+                    (area > bestArea || (area == bestArea && depth > bestDepth))
+                ) {
+                    bestNode = node
+                    bestArea = area
+                    bestDepth = depth
+                }
+            }
+            if (depth < 18) {
+                for (index in 0 until node.childCount) {
+                    runCatching { node.getChild(index) }.getOrNull()?.let { child ->
+                        queue.add(child to depth + 1)
+                    }
+                }
+            }
+        }
+
+        val node = bestNode ?: return false
+        val action = if (direction == AutoScrollKeys.DIRECTION_DOWN) {
+            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+        } else {
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        }
+        val handled = runCatching { node.performAction(action) }.getOrDefault(false)
+        Log.d(TAG, "contentScroll pkg=$rootPackage area=$bestArea depth=$bestDepth handled=$handled")
+        if (handled) {
+            lastGestureOk = true
+            settings.putString(
+                AutoScrollKeys.PLUGIN_ID,
+                AutoScrollKeys.LAST_RESULT,
+                getString(R.string.auto_result_sent),
+            )
+        }
+        return handled
     }
 
     private fun dispatchScroll(direction: String, targetBounds: Rect?) {

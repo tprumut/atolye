@@ -4,28 +4,43 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Store as StoreIcon
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -38,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -55,8 +71,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -66,16 +87,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.atolye.design.AtolyeAppLogo
 import com.atolye.design.AtolyeMainHeader
 import com.atolye.design.AtolyeMainScaffold
+import com.atolye.design.AtolyePluginIcon
+import com.atolye.design.AtolyeShapes
+import com.atolye.design.AtolyeShapes.BottomSheetShape
+import com.atolye.design.AtolyeSpacing
+import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeThemeType
 import com.atolye.host.AtolyeApplication
 import com.atolye.host.R
+import com.atolye.host.store.StoreUiItem
 import com.atolye.host.ui.components.EmptyPluginsState
 import com.atolye.host.ui.components.LoadingGrid
 import com.atolye.host.ui.components.PluginGrid
 import com.atolye.host.ui.components.categoryLabel
 import com.atolye.host.ui.components.resolveQuickValue
-import com.atolye.design.AtolyeSpacing
-import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
 
 @Composable
@@ -96,7 +121,12 @@ fun MainScreen(
     onThemeChange: (AtolyeThemeType) -> Unit,
     onPluginClick: (PluginUiItem) -> Unit,
     onSettingsClick: () -> Unit,
-    onStoreClick: () -> Unit,
+    onInstallPlugin: (String) -> Unit,
+    onUninstallPlugin: (String) -> Unit,
+    storeItems: List<StoreUiItem>,
+    storeLoading: Boolean,
+    storeError: String?,
+    onRefreshStore: () -> Unit,
     viewModel: MainViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -120,6 +150,7 @@ fun MainScreen(
     var showHidden by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<PluginUiItem?>(null) }
     var pendingStartItem by remember { mutableStateOf<PluginUiItem?>(null) }
+    var showAddPluginSheet by remember { mutableStateOf(false) }
 
     // AtolyeApplication instance for cycleTheme
     val app = context.applicationContext as AtolyeApplication
@@ -188,9 +219,9 @@ fun MainScreen(
                 )
                 NavigationBarItem(
                     selected = false,
-                    onClick = onStoreClick,
-                    icon = { Icon(Icons.Default.StoreIcon, contentDescription = null) },
-                    label = { Text("Mağaza") },
+                    onClick = { showAddPluginSheet = true },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    label = { Text("Ekle") },
                     colors = navColors
                 )
                 NavigationBarItem(
@@ -218,7 +249,7 @@ fun MainScreen(
                     onEditCard = { editItem = it },
                     onQuickSettingChange = { item, k, v -> viewModel.setQuickSetting(item, k, v) },
                     modifier = Modifier.weight(1f),
-                    onAddPlugin = onStoreClick,
+                    onAddPlugin = { showAddPluginSheet = true },
                     onReorder = { fromIndex, toIndex ->
                         // Map visible indices back to full items indices for persistence
                         val visibleToFull = visibleItems.map { fullItems.indexOf(it) }
@@ -297,6 +328,69 @@ fun MainScreen(
                 }) { Text(stringResource(R.string.not_now)) }
             }
         )
+    }
+
+    // Custom Bottom Sheet for Add Plugin - kompakt, sadece ikonlar
+    val sheetHeight = remember { mutableStateOf(0f) }
+    var sheetVisible by remember { mutableStateOf(false) }
+    val sheetOffset = animateFloatAsState(
+        targetValue = if (showAddPluginSheet) 0f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+    )
+
+    LaunchedEffect(showAddPluginSheet) {
+        if (showAddPluginSheet) {
+            sheetVisible = true
+        }
+    }
+
+    // Calculate density for graphicsLayer
+    val density = LocalDensity.current
+    val sheetTranslationY = sheetOffset.value * sheetHeight.value * density.density
+
+    // Bottom sheet overlay
+    if (sheetVisible || showAddPluginSheet) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            // Background overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f))
+                    .clickable { showAddPluginSheet = false }
+            )
+
+            // Sheet content
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(sheetHeight.value.dp)
+                    .background(MaterialTheme.colorScheme.surface, BottomSheetShape)
+                    .graphicsLayer { translationY = sheetTranslationY }
+            ) {
+                AddPluginBottomSheet(
+                    storeItems = storeItems,
+                    storeLoading = storeLoading,
+                    storeError = storeError,
+                    onRefresh = onRefreshStore,
+                    onInstall = { pluginId ->
+                        onInstallPlugin(pluginId)
+                        showAddPluginSheet = false
+                    },
+                    onUninstall = { pluginId ->
+                        onUninstallPlugin(pluginId)
+                        showAddPluginSheet = false
+                    },
+                    onDismiss = {
+                        showAddPluginSheet = false
+                    },
+                    isOpen = showAddPluginSheet,
+                    onHeightMeasured = { h -> sheetHeight.value = h }
+                )
+            }
+        }
     }
 }
 
@@ -495,5 +589,144 @@ private fun openAppLaunchOrInfo(context: android.content.Context, packageName: S
     for (i in intents) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(i) }.isSuccess) return
+    }
+}
+
+/** Eklenti Ekle Bottom Sheet - Sadece ikonlar, kompakt ızgara */
+@Composable
+private fun AddPluginBottomSheet(
+    storeItems: List<StoreUiItem>,
+    storeLoading: Boolean,
+    storeError: String?,
+    onRefresh: () -> Unit,
+    onInstall: (String) -> Unit,
+    onUninstall: (String) -> Unit,
+    onDismiss: () -> Unit,
+    isOpen: Boolean,
+    onHeightMeasured: (Float) -> Unit = {}
+) {
+    val availableItems = storeItems.filterNot { it.installed }
+    val installedItems = storeItems.filter { it.installed }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Eklenti Ekle", style = AtolyeTextStyles.CardTitle())
+            androidx.compose.material3.IconButton(onClick = onDismiss) {
+                Icon(Icons.Default.Close, contentDescription = "Kapat")
+            }
+        }
+
+        // Refresh / Error
+        if (storeLoading && storeItems.isEmpty()) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp)
+                    .wrapContentSize(Alignment.Center),
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            if (storeError != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(storeError, style = AtolyeTextStyles.Caption().copy(color = MaterialTheme.colorScheme.error))
+                    androidx.compose.material3.TextButton(onClick = onRefresh) { Text("Yenile") }
+                }
+            }
+
+            // Mevcut eklentiler (kaldırılabilir) - sadece ikon + isim
+            if (installedItems.isNotEmpty()) {
+                Text("Kaldırılabilir", style = AtolyeTextStyles.CaptionBold().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                CompactPluginGrid(
+                    items = installedItems,
+                    onAction = { item -> onUninstall(item.pluginId) },
+                    actionIcon = Icons.Default.Remove,
+                    actionColor = MaterialTheme.colorScheme.error
+                )
+            }
+
+            // Yeni eklentiler (eklenebilir) - sadece ikon + isim
+            if (availableItems.isNotEmpty()) {
+                Text("Mağazadan Ekle", style = AtolyeTextStyles.CaptionBold().copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                CompactPluginGrid(
+                    items = availableItems,
+                    onAction = { item -> onInstall(item.pluginId); onDismiss() },
+                    actionIcon = Icons.Default.Add,
+                    actionColor = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (installedItems.isEmpty() && availableItems.isEmpty() && !storeLoading) {
+                Text("Eklenti bulunamadı", style = AtolyeTextStyles.BodyMedium().copy(color = MaterialTheme.colorScheme.onSurfaceVariant), modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 32.dp)
+                    .wrapContentSize(Alignment.Center))
+            }
+        }
+    }
+}
+
+/** Kompakt eklenti ızgarası - sadece ikon + isim + aksiyon butonu */
+@Composable
+private fun CompactPluginGrid(
+    items: List<StoreUiItem>,
+    onAction: (StoreUiItem) -> Unit,
+    actionIcon: ImageVector,
+    actionColor: androidx.compose.ui.graphics.Color
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        contentPadding = PaddingValues(0.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(items, key = { it.pluginId }) { item ->
+            val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(item.pluginId)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 88.dp)
+                    .background(MaterialTheme.colorScheme.surface, com.atolye.design.AtolyeShapes.CardShape)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    com.atolye.design.AtolyePluginIcon(
+                        pluginId = item.pluginId,
+                        size = 36.dp,
+                        fallbackColor = accent
+                    )
+                    Text(
+                        text = item.name,
+                        style = AtolyeTextStyles.Caption().copy(fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp).fillMaxWidth()
+                    )
+                    androidx.compose.material3.IconButton(
+                        onClick = { onAction(item) },
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Icon(actionIcon, contentDescription = null, tint = actionColor, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
     }
 }
