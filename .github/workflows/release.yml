@@ -78,6 +78,12 @@ jobs:
             - Tek APK: tüm eklentiler içinde
             - Kurulum: indirilen APK'yı Android cihazda açın
             - Bu dosya hata ayıklama (debug) imzasıyla derlenmiştir
+
+            ### Ekran görüntüleri
+
+            <img src="https://raw.githubusercontent.com/tprumut/atolye/master/docs/screenshots/01-ana-ekran.png" width="480" alt="Atölye ana ekran">
+
+            Tema seçici, eklenti ekle paneli ve eklenti ekranları için [README](https://github.com/tprumut/atolye#ekran-görüntüleri) sayfasına bakın.
           files: atolye-${{ steps.version.outputs.version }}.apk
           overwrite_files: true
           generate_release_notes: true

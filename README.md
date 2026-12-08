@@ -2,6 +2,19 @@
 
 Atölye, tüm araçların **tek bir APK** içinde eklenti (plugin) olarak derlendiği bir Android uygulamasıdır. Eklentiler ayrı uygulama değildir; Atölye'nin içinde modül olarak yaşar ve kendi arayüzünü/servislerini kendi paketinde tutar.
 
+[![Son sürüm](https://img.shields.io/github/v/release/tprumut/atolye?label=APK&style=flat-square)](https://github.com/tprumut/atolye/releases/latest)
+[![Build APK](https://img.shields.io/github/actions/workflow/status/tprumut/atolye/build-apk.yml?label=build&style=flat-square)](https://github.com/tprumut/atolye/actions/workflows/build-apk.yml)
+
+## Ekran Görüntüleri
+
+Görüntüler 1600×2400 tablette (Android 15) alınmıştır.
+
+| Ana ekran — tezgâh | Tema seçici | Eklenti ekle |
+|---|---|---|
+| <img src="docs/screenshots/01-ana-ekran.png" width="320" alt="Ana ekran"> | <img src="docs/screenshots/02-tema-secici.png" width="320" alt="Tema seçici"> | <img src="docs/screenshots/03-ekle-paneli.png" width="320" alt="Eklenti ekle paneli"> |
+| **Hız Göstergesi** | **Otomatik Kaydırma** | **Ses Seçici** |
+| <img src="docs/screenshots/04-hiz-gostergesi.png" width="320" alt="Hız Göstergesi"> | <img src="docs/screenshots/05-otomatik-kaydirma.png" width="320" alt="Otomatik Kaydırma"> | <img src="docs/screenshots/06-ses-secici.png" width="320" alt="Ses Seçici"> |
+
 ## Proje Yapısı
 
 ```
@@ -21,7 +34,7 @@ Atolye/
 ├── store/
 │   └── catalog.json            # Mağaza kataloğu (GitHub'dan çalışma anında indirilir)
 ├── keystore/                   # Kalıcı imza anahtarı
-├── docs/                       # Tarihsel tasarım notları
+├── docs/                       # Tasarım notları ve ekran görüntüleri
 ├── gradle/                     # Gradle wrapper dosyaları
 ├── .github/workflows/          # Otomatik APK release
 ├── build.gradle.kts
@@ -48,14 +61,16 @@ Atolye/
 
 ## Temalar
 
-Yalnızca 4 tema desteklenir; varsayılan **EDITORIAL**'dır:
+Dört tema da aynı **Brutalist tezgâh** düzenini kullanır; yalnızca renk paleti değişir. Varsayılan tema **Turuncu Tezgâh**'tır.
 
-1. `EDITORIAL` — Editoryal İsviçre
-2. `CYBER` — Neon Siber
-3. `RETRO_BRASS` — Retro Pirinç
-4. `BRUTALIST` — Brutalist Turuncu
+| Tema | Ad |
+|------|-----|
+| `BRUTALIST` | Turuncu Tezgâh |
+| `EDITORIAL` | Mavi Tezgâh |
+| `CYBER` | Neon Tezgâh |
+| `RETRO_BRASS` | Pirinç Tezgâh |
 
-Her tema yalnızca renkleri değil; kart yapısını, yerleşimi, ikonları, başlığı ve alt menüyü de değiştirir.
+Tema seçici üst çubuktaki palet düğmesinden açılır; seçilen tema ana ekrana ve tüm eklenti ekranlarına uygulanır.
 
 ## Eklentiler
 
@@ -63,7 +78,7 @@ Her tema yalnızca renkleri değil; kart yapısını, yerleşimi, ikonları, ba�
 - Foreground service ve dinamik bildirim
 - `TrafficStats` tabanlı ölçüm
 - Ağ modu: Toplam / Sadece Wi-Fi / Sadece Mobil
-- Birim her yerde **MB/s**, tek ondalık, `Locale.getDefault()`
+- Birim her yerde **MB/sn**, tek ondalık, `Locale.getDefault()`
 
 ### 2. Ekranı Açık Tut (`plugins/keepawake`)
 - Overlay pencere + `FLAG_KEEP_SCREEN_ON`
