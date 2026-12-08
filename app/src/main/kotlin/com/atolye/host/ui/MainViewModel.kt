@@ -90,6 +90,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         statusReceiver.register(appContext)
         loadPlugins()
+        refreshStore()
     }
 
     override fun onCleared() {

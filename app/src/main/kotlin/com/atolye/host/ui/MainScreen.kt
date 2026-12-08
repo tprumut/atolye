@@ -4,22 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,9 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -46,6 +35,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -58,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -330,66 +320,32 @@ fun MainScreen(
         )
     }
 
-    // Custom Bottom Sheet for Add Plugin - kompakt, sadece ikonlar
-    val sheetHeight = remember { mutableStateOf(0f) }
-    var sheetVisible by remember { mutableStateOf(false) }
-    val sheetOffset = animateFloatAsState(
-        targetValue = if (showAddPluginSheet) 0f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-    )
-
-    LaunchedEffect(showAddPluginSheet) {
-        if (showAddPluginSheet) {
-            sheetVisible = true
-        }
-    }
-
-    // Calculate density for graphicsLayer
-    val density = LocalDensity.current
-    val sheetTranslationY = sheetOffset.value * sheetHeight.value * density.density
-
-    // Bottom sheet overlay
-    if (sheetVisible || showAddPluginSheet) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.BottomCenter
+    // Eklenti Ekle — Material3 bottom sheet (scrim, sürükle/kapat ve inset yönetimi hazır)
+    if (showAddPluginSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showAddPluginSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = BottomSheetShape
         ) {
-            // Background overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.3f))
-                    .clickable { showAddPluginSheet = false }
+            AddPluginBottomSheet(
+                storeItems = storeItems,
+                storeLoading = storeLoading,
+                storeError = storeError,
+                onRefresh = onRefreshStore,
+                onInstall = { pluginId ->
+                    onInstallPlugin(pluginId)
+                    showAddPluginSheet = false
+                },
+                onUninstall = { pluginId ->
+                    onUninstallPlugin(pluginId)
+                    showAddPluginSheet = false
+                },
+                onDismiss = {
+                    showAddPluginSheet = false
+                }
             )
-
-            // Sheet content
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(sheetHeight.value.dp)
-                    .background(MaterialTheme.colorScheme.surface, BottomSheetShape)
-                    .graphicsLayer { translationY = sheetTranslationY }
-            ) {
-                AddPluginBottomSheet(
-                    storeItems = storeItems,
-                    storeLoading = storeLoading,
-                    storeError = storeError,
-                    onRefresh = onRefreshStore,
-                    onInstall = { pluginId ->
-                        onInstallPlugin(pluginId)
-                        showAddPluginSheet = false
-                    },
-                    onUninstall = { pluginId ->
-                        onUninstallPlugin(pluginId)
-                        showAddPluginSheet = false
-                    },
-                    onDismiss = {
-                        showAddPluginSheet = false
-                    },
-                    isOpen = showAddPluginSheet,
-                    onHeightMeasured = { h -> sheetHeight.value = h }
-                )
-            }
         }
     }
 }
@@ -601,9 +557,7 @@ private fun AddPluginBottomSheet(
     onRefresh: () -> Unit,
     onInstall: (String) -> Unit,
     onUninstall: (String) -> Unit,
-    onDismiss: () -> Unit,
-    isOpen: Boolean,
-    onHeightMeasured: (Float) -> Unit = {}
+    onDismiss: () -> Unit
 ) {
     val availableItems = storeItems.filterNot { it.installed }
     val installedItems = storeItems.filter { it.installed }
@@ -611,6 +565,7 @@ private fun AddPluginBottomSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -685,47 +640,70 @@ private fun CompactPluginGrid(
     items: List<StoreUiItem>,
     onAction: (StoreUiItem) -> Unit,
     actionIcon: ImageVector,
-    actionColor: androidx.compose.ui.graphics.Color
+    actionColor: Color
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        contentPadding = PaddingValues(0.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(items, key = { it.pluginId }) { item ->
-            val accent = com.atolye.design.AtolyeColorTokens.pluginAccent(item.pluginId)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 88.dp)
-                    .background(MaterialTheme.colorScheme.surface, com.atolye.design.AtolyeShapes.CardShape)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(4).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    com.atolye.design.AtolyePluginIcon(
-                        pluginId = item.pluginId,
-                        size = 36.dp,
-                        fallbackColor = accent
+                rowItems.forEach { item ->
+                    CompactPluginTile(
+                        item = item,
+                        onAction = onAction,
+                        actionIcon = actionIcon,
+                        actionColor = actionColor,
+                        modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        text = item.name,
-                        style = AtolyeTextStyles.Caption().copy(fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 4.dp).fillMaxWidth()
-                    )
-                    androidx.compose.material3.IconButton(
-                        onClick = { onAction(item) },
-                        modifier = Modifier.padding(top = 2.dp)
-                    ) {
-                        Icon(actionIcon, contentDescription = null, tint = actionColor, modifier = Modifier.size(20.dp))
-                    }
                 }
+                repeat(4 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactPluginTile(
+    item: StoreUiItem,
+    onAction: (StoreUiItem) -> Unit,
+    actionIcon: ImageVector,
+    actionColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val accent = AtolyeColorTokens.pluginAccent(item.pluginId)
+    Box(
+        modifier = modifier
+            .heightIn(min = 88.dp)
+            .background(MaterialTheme.colorScheme.surface, AtolyeShapes.CardShape)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            AtolyePluginIcon(
+                pluginId = item.pluginId,
+                size = 36.dp,
+                fallbackColor = accent
+            )
+            Text(
+                text = item.name,
+                style = AtolyeTextStyles.Caption().copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .fillMaxWidth()
+            )
+            IconButton(
+                onClick = { onAction(item) },
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
+                Icon(actionIcon, contentDescription = null, tint = actionColor, modifier = Modifier.size(20.dp))
             }
         }
     }
