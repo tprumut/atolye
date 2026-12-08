@@ -94,8 +94,8 @@ import com.toolbox.contract.QuickSettingType
 import com.atolye.design.AtolyeSpacing
 import com.atolye.design.AtolyeTextStyles
 import com.atolye.design.AtolyeColorTokens
-import com.atolye.design.AtolyeThemeType
 import com.atolye.design.LocalAtolyeThemeType
+import com.atolye.design.usesWorkbenchDesign
 import androidx.core.content.ContextCompat
 import com.toolbox.plugin.speedmeter.SpeedMeterFormat
 import com.toolbox.plugin.speedmeter.SpeedMeterService
@@ -119,12 +119,12 @@ fun PluginCard(
     val plugin = item.plugin
     val metadata = plugin.metadata
     val themeType = LocalAtolyeThemeType.current
-    val isBrutalist = themeType == AtolyeThemeType.BRUTALIST
+    val isWorkbenchTheme = themeType.usesWorkbenchDesign
     val isSpeedMeter = metadata.pluginId == SPEED_METER_PLUGIN_ID
     val accent = AtolyeColorTokens.pluginAccent(metadata.pluginId, themeType)
     val running = item.runtime.running
     var menuExpanded by remember { mutableStateOf(false) }
-    val liveSpeeds = rememberSpeedTelemetry(enabled = isBrutalist && featured && isSpeedMeter)
+    val liveSpeeds = rememberSpeedTelemetry(enabled = isWorkbenchTheme && featured && isSpeedMeter)
 
     val powerDesc = if (running) stringResource(R.string.power_on_state, metadata.name)
     else stringResource(R.string.power_off_state, metadata.name)
@@ -165,18 +165,18 @@ fun PluginCard(
                     }
                 }
             },
-        variant = if (isBrutalist && featured && isSpeedMeter) AtolyeCardVariant.Content else AtolyeCardVariant.Primary,
+        variant = if (isWorkbenchTheme && featured && isSpeedMeter) AtolyeCardVariant.Content else AtolyeCardVariant.Primary,
         accent = accent,
         onClick = onCardClick,
         onLongClick = { menuExpanded = true }
     ) {
         when {
-            isBrutalist && featured && isSpeedMeter -> {
+            isWorkbenchTheme && featured && isSpeedMeter -> {
                 val ink = MaterialTheme.colorScheme.onSurface
                 Text(
                     text = "CANLI AĞ  /  HIZ GÖSTERGESİ",
                     style = AtolyeTextStyles.CardTitle().copy(
-                        color = Color(0xFFFF7900),
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.5.sp
@@ -192,7 +192,7 @@ fun PluginCard(
                     AtolyePluginIcon(
                         pluginId = metadata.pluginId,
                         size = 42.dp,
-                        speedColor = AtolyeColorTokens.PluginAccentSpeedMeter,
+                        speedColor = MaterialTheme.colorScheme.secondary,
                         fallbackColor = accent
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -210,7 +210,7 @@ fun PluginCard(
                         Text(
                             text = if (running) "●  CANLI ÖLÇÜM" else "●  DURDURULDU",
                             style = AtolyeTextStyles.CaptionBold().copy(
-                                color = if (running) Color(0xFF21C879) else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (running) AtolyeColorTokens.StatusRunning else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         )
                     }
@@ -244,19 +244,19 @@ fun PluginCard(
                     SpeedMetric(
                         label = "↓  İNDİRME",
                         value = if (running) formatLiveSpeed(liveSpeeds.first) else "— MB/sn",
-                        color = Color(0xFFFF7900),
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(
                         modifier = Modifier
                             .width(1.dp)
                             .height(44.dp)
-                            .background(Color(0xFF34383D))
+                            .background(MaterialTheme.colorScheme.outline)
                     )
                     SpeedMetric(
                         label = "↑  YÜKLEME",
                         value = if (running) formatLiveSpeed(liveSpeeds.second) else "— MB/sn",
-                        color = Color(0xFF00C8D0),
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -265,7 +265,7 @@ fun PluginCard(
                         .fillMaxWidth()
                         .height(44.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .border(1.dp, Color(0xFF565B60), RoundedCornerShape(6.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .clickable(onClick = onPowerClick)
                         .semantics {
                             role = Role.Button
@@ -302,7 +302,7 @@ fun PluginCard(
                     )
                 }
             }
-            isBrutalist -> {
+            isWorkbenchTheme -> {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -375,11 +375,7 @@ fun PluginCard(
                         Text(
                             text = metadata.name,
                             style = AtolyeTextStyles.CardTitle().copy(
-                                fontFamily = when (themeType) {
-                                    AtolyeThemeType.RETRO_BRASS -> androidx.compose.ui.text.font.FontFamily.Serif
-                                    AtolyeThemeType.CYBER -> androidx.compose.ui.text.font.FontFamily.Monospace
-                                    else -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                                },
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
                                 fontSize = if (featured) 21.sp else 17.sp,
                                 letterSpacing = 0.sp
                             )
@@ -453,8 +449,10 @@ private fun AnimatedSpeedometerGauge(
         label = "upload speed needle"
     )
     val ink = MaterialTheme.colorScheme.onSurface
-    val downloadColor = Color(0xFFFF7900)
-    val uploadColor = Color(0xFF00C8D0)
+    val downloadColor = MaterialTheme.colorScheme.primary
+    val uploadColor = MaterialTheme.colorScheme.secondary
+    val gaugeOutline = MaterialTheme.colorScheme.outline
+    val gaugeSurface = MaterialTheme.colorScheme.surface
     val accessibilityText = "İndirme ${formatLiveSpeed(downloadBytesPerSecond)}, yükleme ${formatLiveSpeed(uploadBytesPerSecond)}"
 
     // Kısa ekranlarda (ör. 1024x640 dp tablet) gauge küçülür, uzun ekranlarda nefes payı artar.
@@ -476,7 +474,7 @@ private fun AnimatedSpeedometerGauge(
         val arcRect = Rect(cx - radius, cy - radius, cx + radius, cy + radius)
         val arcStroke = 3.dp.toPx()
         drawArc(
-            color = Color(0xFF34383D),
+            color = gaugeOutline.copy(alpha = 0.75f),
             startAngle = GAUGE_START_ANGLE,
             sweepAngle = GAUGE_SWEEP_ANGLE,
             useCenter = false,
@@ -546,8 +544,8 @@ private fun AnimatedSpeedometerGauge(
             drawLine(color, pivot, endpoint, if (color == downloadColor) 8.dp.toPx() else 6.dp.toPx(), StrokeCap.Round)
         }
 
-        drawCircle(Color(0xFF17191B), radius = radius * 0.13f, center = pivot)
-        drawCircle(Color(0xFF4A4E52), radius = radius * 0.13f, center = pivot, style = Stroke(3.dp.toPx()))
+        drawCircle(gaugeSurface, radius = radius * 0.13f, center = pivot)
+        drawCircle(gaugeOutline, radius = radius * 0.13f, center = pivot, style = Stroke(3.dp.toPx()))
         drawCircle(ink.copy(alpha = 0.55f), radius = radius * 0.085f, center = pivot)
 
         val unitPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {

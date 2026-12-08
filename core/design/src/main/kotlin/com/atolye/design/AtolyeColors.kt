@@ -229,9 +229,9 @@ enum class AtolyeThemeType {
     /** Tema seçicide gösterilen, başında sayı olmayan yeni ad. */
     val displayName: String
         get() = when (this) {
-            EDITORIAL -> "Mavi Kâğıt"
-            CYBER -> "Neon Gece"
-            RETRO_BRASS -> "Pirinç Atölye"
+            EDITORIAL -> "Mavi Tezgâh"
+            CYBER -> "Neon Tezgâh"
+            RETRO_BRASS -> "Pirinç Tezgâh"
             BRUTALIST -> "Turuncu Tezgâh"
         }
 
@@ -257,6 +257,15 @@ enum class AtolyeThemeType {
         }
     }
 }
+
+/** These four themes share the same workbench layout; only their palettes differ. */
+val AtolyeThemeType.usesWorkbenchDesign: Boolean
+    get() = this in setOf(
+        AtolyeThemeType.EDITORIAL,
+        AtolyeThemeType.CYBER,
+        AtolyeThemeType.RETRO_BRASS,
+        AtolyeThemeType.BRUTALIST
+    )
 
 @Composable
 fun rememberAtolyeColors(themeType: AtolyeThemeType = AtolyeThemeType.default, dynamicColors: android.content.res.Resources.Theme? = null): AtolyeColorScheme {
@@ -572,6 +581,6 @@ class BrutalistColorScheme : AtolyeColorScheme by GeceAtolyesiColorScheme() {
     override val onBackground = ConceptColors.BrutalInk; override val onSurface = ConceptColors.BrutalInk; override val onSurfaceVariant = ConceptColors.BrutalMuted
     override val primary = ConceptColors.BrutalPrimary; override val primaryContainer = ConceptColors.BrutalPrimary
     override val onPrimary = Color.Black; override val onPrimaryContainer = Color.Black
-    override val secondary = ConceptColors.BrutalInk; override val tertiary = Color(0xFFFFA24A)
+    override val secondary = Color(0xFF00C8D0); override val tertiary = Color(0xFFFFA24A)
     override val pluginKeepAwake = ConceptColors.BrutalPrimary
 }

@@ -34,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atolye.host.R
 import com.atolye.host.ui.PluginUiItem
-import com.atolye.design.AtolyeThemeType
-import com.atolye.design.LocalAtolyeThemeType
 import com.atolye.design.AtolyeCard
 import com.atolye.design.AtolyeCardVariant
 import com.atolye.design.AtolyeTextStyles
@@ -105,7 +103,7 @@ fun PluginGrid(
                 )
             }
             if (onAddPlugin != null) {
-                item(key = "brutalist-add-plugin", span = { GridItemSpan(1) }) {
+                item(key = "workbench-add-plugin", span = { GridItemSpan(1) }) {
                     AddPluginTile(
                         modifier = Modifier.heightIn(min = compactMinHeight),
                         onClick = onAddPlugin
